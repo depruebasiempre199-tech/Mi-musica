@@ -272,6 +272,8 @@ function paintLib(){
 const GEN={audius:[['','Tendencias'],['Latin','Latina'],['Pop','Pop'],['Hip-Hop/Rap','Hip hop'],['Electronic','Electrónica'],['R&B/Soul','R&B'],['Reggae','Reggae'],['Rock','Rock'],['Lo-Fi','Lo-fi'],['Acoustic','Acústica'],['Ambient','Relax'],['Jazz','Jazz']],
  jamendo:[['','Top semana'],['latin','Latina'],['pop','Pop'],['hiphop','Hip hop'],['electronic','Electrónica'],['reggae','Reggae'],['rock','Rock'],['chillout','Chill'],['acoustic','Acústica'],['jazz','Jazz'],['classical','Clásica']]};
 function paintChips(){
+  if(!jkey&&homeSrc==='jamendo'){homeSrc='audius';genre=''}
+  $('srcChips').hidden=!jkey;
   $('srcChips').innerHTML=[['audius','Audius'],['jamendo','Jamendo']].map(([k,n])=>`<button class="g" data-src="${k}" aria-pressed="${k===homeSrc}">${n}</button>`).join('');
   $('genres').innerHTML=GEN[homeSrc].map(([k,n])=>`<button class="g" data-g="${esc(k)}" aria-pressed="${k===genre}">${n}</button>`).join('');
 }
@@ -450,9 +452,9 @@ if('mediaSession' in navigator){try{
 $('gear').addEventListener('click',()=>{$('keyIn').value=jkey;$('keyMsg').textContent=jkey?'Jamendo conectado.':'';$('setup').hidden=!$('setup').hidden});
 $('keyForm').addEventListener('submit',async e=>{
   e.preventDefault();const k=$('keyIn').value.trim();
-  if(!k){jkey='';ls.set('mm-key','');$('keyMsg').textContent='Clave borrada.';return}
+  if(!k){jkey='';ls.set('mm-key','');$('keyMsg').textContent='Clave borrada.';paintChips();loadHome();return}
   const old=jkey;jkey=k;$('keyMsg').textContent='Probando…';
-  try{await jamendo({limit:'1'});ls.set('mm-key',k);$('keyMsg').textContent='';$('setup').hidden=true;toast('¡Jamendo conectado!');if(homeSrc==='jamendo')loadHome()}
+  try{await jamendo({limit:'1'});ls.set('mm-key',k);$('keyMsg').textContent='';$('setup').hidden=true;toast('¡Jamendo conectado! Ya aparece en Explorar');paintChips()}
   catch(err){jkey=old;$('keyMsg').textContent='Esa clave no funcionó. Revisa que copiaste el Client ID completo.'}
 });
 

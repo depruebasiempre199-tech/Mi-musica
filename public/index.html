@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#16181d">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Mi Música</title>
+<title>OmegaSound</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +40,7 @@ h1{font:800 30px/1.05 Syne,sans-serif;margin:0}
 </style>
 <div class="wrap">
   <header class="top">
-    <h1>Mi Música</h1>
+    <h1>OmegaSound</h1>
     <button class="gear" id="gear" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
   </header>
   <nav class="tabs" role="tablist">
@@ -67,7 +67,7 @@ h1{font:800 30px/1.05 Syne,sans-serif;margin:0}
     <p>La app ya funciona con Audius y la radio. Si quieres sumar el catálogo de <b>Jamendo</b> (más de medio millón de canciones que se pueden descargar), pega tu clave gratis:</p>
     <ol>
       <li>Crea una cuenta en <a href="https://devportal.jamendo.com" target="_blank" rel="noopener">devportal.jamendo.com</a></li>
-      <li>Toca <b>My Applications → Add</b> y ponle "Mi Música"</li>
+      <li>Toca <b>My Applications → Add</b> y ponle "OmegaSound"</li>
       <li>Copia el <b>Client ID</b> y pégalo aquí</li>
     </ol>
     <form class="field" id="keyForm">
@@ -686,7 +686,7 @@ async function playAt(i){
     if(!navigator.onLine){toast('YouTube necesita internet');return}
     ytPlay(t);ls.set('mm-last',t);
     hist=[slim(t),...hist.filter(x=>x.id!==t.id)].slice(0,60);ls.set('mm-hist',hist);if(libTab==='hist')paintLib();
-    if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:'Mi Música',artwork:t.image?[{src:t.image,sizes:'480x360'}]:[]})}catch(e){}}
+    if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:'OmegaSound',artwork:t.image?[{src:t.image,sizes:'480x360'}]:[]})}catch(e){}}
     return;
   }
   showYT(false);
@@ -704,7 +704,7 @@ async function playAt(i){
   }
   ls.set('mm-last',t);
   if(!t.live){hist=[slim(t),...hist.filter(x=>x.id!==t.id)].slice(0,60);ls.set('mm-hist',hist);if(libTab==='hist')paintLib()}
-  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:'Mi Música',artwork:t.image?[{src:t.image,sizes:'480x480'}]:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]})}catch(e){}}
+  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:'OmegaSound',artwork:t.image?[{src:t.image,sizes:'480x480'}]:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]})}catch(e){}}
 }
 function updNow(){
   if(!now)return;
@@ -718,7 +718,7 @@ function updNow(){
   $('bLyr').hidden=now.src!=='jamendo';
   $('bDl').hidden=now.src==='youtube';
   $('seek').disabled=!!now.live;
-  document.title=now.title+' · Mi Música';
+  document.title=now.title+' · OmegaSound';
 }
 function step(d){
   if(!queue.length)return;

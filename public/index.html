@@ -679,6 +679,7 @@ function setQueue(arr,start){
 }
 async function playAt(i){
   const t=queue[i];if(!t)return;qi=i;now=t;eqFallback=false;
+  $('seek').value=0;$('cur').textContent='0:00';$('tot').textContent=fmt(t.duration||0);
   if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}
   if(t.src==='youtube'){
     $('lyr').hidden=true;paint();

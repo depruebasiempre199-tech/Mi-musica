@@ -1,6 +1,6 @@
 {
-  "name": "Mi Música",
-  "short_name": "Mi Música",
+  "name": "OmegaSound",
+  "short_name": "OmegaSound",
   "description": "Millones de canciones libres, radios en vivo y tus propios MP3, con descargas sin internet.",
   "start_url": "./",
   "scope": "./",

@@ -58,6 +58,7 @@ dependencies {
     implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.27.1'
     implementation 'com.squareup.okhttp3:okhttp:5.5.1'
     implementation 'androidx.media:media:1.7.1'
+    implementation 'androidx.work:work-runtime:2.10.0'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

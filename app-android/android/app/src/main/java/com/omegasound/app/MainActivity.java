@@ -17,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OmegaPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        UpdateWorker.schedule(this);
         // Android 13+: permiso para mostrar los controles de música en la barra y la pantalla de bloqueo
         if (Build.VERSION.SDK_INT >= 33
                 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)

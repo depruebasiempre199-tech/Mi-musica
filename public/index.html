@@ -178,7 +178,7 @@ h2.sec{font:700 20px/1.2 Syne,sans-serif;margin:16px 2px 8px}
     </div>
     <ul class="list" id="libList" style="margin-top:8px"></ul>
   </div>
-  <p class="note">Canciones vía YouTube; radios vía <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>. Para uso personal. Las descargas y tus MP3 se guardan en este teléfono y suenan sin internet.</p>
+  <p class="note">Canciones en línea; radios vía <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>. Para uso personal. Las descargas y tus MP3 se guardan en este teléfono y suenan sin internet.</p>
 </div>
 
 <style>
@@ -304,7 +304,7 @@ const cssUrl=u=>u?`url("${String(u).replace(/["\\\n]/g,'')}")`:'';
 const fmt=s=>{s=Number(s);if(!isFinite(s)||s<0)return'0:00';s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2800)};
-const SRC={audius:'Audius',jamendo:'Jamendo',radio:'Radio',local:'Mi MP3',youtube:'YouTube'};
+const SRC={audius:'Audius',jamendo:'Jamendo',radio:'Radio',local:'Mi MP3',youtube:'En línea'};
 const slim=t=>({id:t.id,yt:t.yt,src:t.src,title:t.title,artist:t.artist,image:t.image,duration:t.duration,audio:t.audio,dl:t.dl,dlUrl:t.dlUrl,lyrics:t.lyrics,live:t.live,album:t.album,added:t.added});
 
 /* ---------- Estado ---------- */
@@ -314,6 +314,7 @@ let ytkey=ls.get('mm-ytkey','');
 const NATIVE=(()=>{try{return !!window.Capacitor?.isNativePlatform?.()}catch(e){return false}})();
 const OM=NATIVE?(()=>{try{return (window.capacitorExports?.registerPlugin||window.Capacitor.registerPlugin)('Omega')}catch(e){return window.Capacitor?.Plugins?.Omega||null}})():null;
 const ytOn=()=>!!(ytkey||OM);
+if(NATIVE){const y=document.getElementById('ytSec');if(y)y.hidden=true}
 const npNorm=i=>({id:'y'+i.id,yt:i.id,src:'youtube',title:i.title||'',artist:i.artist||'',image:i.image||'',duration:i.duration||0,dl:true,lyrics:''});
 let favs=ls.get('mm-favs',[]);
 let dlMeta=ls.get('mm-dlmeta',[]);
@@ -806,9 +807,9 @@ async function playAt(i){
     $('lyr').hidden=true;au.pause();setLoading(true,t.id);paint();
     try{const r=await OM.ytAudio({id:t.yt});if(now!==t)return;src=window.Capacitor.convertFileSrc('file://'+r.path);t.dlUrl=src;t.dl=true}
     catch(e){if(now!==t)return;setLoading(false);
-      if(!navigator.onLine){toast('YouTube necesita internet');return}
-      errCount++;if(errCount>4){errCount=0;toast('YouTube no responde. Prueba en un rato');return}
-      toast('Esta canción de YouTube no abrió, paso a la siguiente');setTimeout(()=>step(1),1200);return}
+      if(!navigator.onLine){toast('Esta canción necesita internet');return}
+      errCount++;if(errCount>4){errCount=0;toast('El servicio de música no responde. Prueba en un rato');return}
+      toast('Esta canción no abrió, paso a la siguiente');setTimeout(()=>step(1),1200);return}
   }
   if(!src){toast('No disponible sin internet');return}
   setLoading(true,t.id);

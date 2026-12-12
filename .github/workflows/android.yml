@@ -31,8 +31,6 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
-
       - name: Preparar la app
         working-directory: app-android
         run: |

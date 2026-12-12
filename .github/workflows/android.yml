@@ -31,6 +31,9 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Número de versión
+        run: echo "{\"build\":${{ github.run_number }}}" > public/version.json
+
       - name: Preparar la app
         working-directory: app-android
         run: |

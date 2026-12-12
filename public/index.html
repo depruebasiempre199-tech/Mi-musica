@@ -99,6 +99,7 @@ h1 span{overflow:hidden;text-overflow:ellipsis}
     <p id="upInfo">Versión actual: …</p>
     <div class="field"><button class="btn" type="button" id="upBtn">Buscar actualizaciones</button></div>
     <div class="msg" id="upMsg"></div>
+    <p class="sub" style="margin-top:14px;font-size:13px;color:var(--mute)">OmegaSound cuenta de forma anónima cuántos teléfonos la usan. No guarda nombres, correos ni lo que escuchas.</p>
   </section>
 </div>
 
@@ -1210,7 +1211,18 @@ if(OM)$('ytSec').hidden=true;
 /* ---------- Actualizaciones ---------- */
 const REPO='depruebasiempre199-tech/Mi-musica';
 let myBuild=0;
-fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{myBuild=+j.build||0;paintUp()}).catch(()=>paintUp());
+fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{myBuild=+j.build||0;paintUp();sbPing()}).catch(()=>{paintUp();sbPing()});
+/* Contador anónimo: un "aquí estoy" al día por teléfono, sin nombres ni lo que escuchas */
+const SB_URL='https://tqazepkswvjoywmwcvwx.supabase.co',SB_KEY='sb_publishable_Ns9dTmtbL3E9BaaX85pQbQ_Qq2GPDtN';
+function sbPing(){
+  try{
+    const today=new Date().toLocaleDateString('en-CA');if(ls.get('mm-ping','')===today||!navigator.onLine)return;
+    let id=ls.get('mm-dev','');
+    if(!/^[0-9a-f-]{36}$/.test(id)){id=crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));ls.set('mm-dev',id)}
+    fetch(SB_URL+'/rest/v1/rpc/ping',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_device:id,p_platform:OM?'android':'web',p_version:myBuild||0})})
+      .then(r=>{if(r.ok)ls.set('mm-ping',today)}).catch(()=>{});
+  }catch(e){}
+}
 function paintUp(){$('upInfo').textContent=OM?('Versión instalada: '+(myBuild||'sin número')):'Esta versión web se actualiza sola cada vez que la abres con internet.'}
 async function checkUpdate(manual){
   if(OM){

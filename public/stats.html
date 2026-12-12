@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>OmegaSound · Estadísticas</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#16181d;--card:#1f2228;--ink:#f3efe8;--mute:#9a9890;--line:#2c3038;--g1:#1fd88a;--g2:#7b2ff2;--red:#e8442e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:24px 16px 40px}
+.wrap{max-width:720px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header img{width:44px;height:44px;border-radius:12px}
+h1{font-size:26px;margin:0;line-height:1.1}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
+form{display:flex;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+input{flex:1 1 160px;font-size:18px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:#121418;color:var(--ink);letter-spacing:.2em}
+button{font:600 16px system-ui;padding:0 18px;min-height:46px;border-radius:10px;border:0;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;cursor:pointer}
+label.rem{flex-basis:100%;font-size:14px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.msg{color:var(--red);margin:10px 2px;min-height:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.k b{display:block;font-size:34px;line-height:1.1}
+.k span{color:var(--mute);font-size:13px}
+.k.main{grid-column:1/-1;background:linear-gradient(135deg,#1c6b52,#4a2a8f);border:0}
+.k.main b{font-size:52px}
+h2{font-size:18px;margin:26px 0 10px}
+.bar{display:grid;grid-template-columns:70px minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bar i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--g1),var(--g2))}
+.bar em{font-style:normal;text-align:right;color:var(--mute)}
+.foot{color:var(--mute);font-size:13px;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="icon-192.png" alt=""><div><h1>Estadísticas de OmegaSound</h1><p class="sub">Conteo anónimo de teléfonos que usan la app</p></div></header>
+  <form id="f">
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Tu PIN" aria-label="PIN">
+    <button type="submit">Ver números</button>
+    <label class="rem"><input type="checkbox" id="rem" style="flex:none"> Recordar el PIN en este equipo</label>
+  </form>
+  <div class="msg" id="msg"></div>
+  <div id="out"></div>
+  <p class="foot">Cada teléfono cuenta una vez al día cuando abre la app. No se guardan nombres, correos ni canciones.</p>
+</div>
+<script>
+{
+const SB='https://tqazepkswvjoywmwcvwx.supabase.co',KEY='sb_publishable_Ns9dTmtbL3E9BaaX85pQbQ_Qq2GPDtN';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let saved='';try{saved=localStorage.getItem('os-pin')||''}catch(e){}
+if(saved){$('pin').value=saved;$('rem').checked=true}
+async function load(){
+  const pin=$('pin').value.trim();if(!pin)return;
+  $('msg').textContent='Cargando…';
+  try{
+    const r=await fetch(SB+'/rest/v1/rpc/omega_stats',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_pin:pin})});
+    const j=await r.json();
+    if(!r.ok){$('msg').textContent=(j&&j.message)||'No se pudo cargar';return}
+    try{$('rem').checked?localStorage.setItem('os-pin',pin):localStorage.removeItem('os-pin')}catch(e){}
+    $('msg').textContent='';render(j);
+  }catch(e){$('msg').textContent='Sin conexión'}
+}
+function render(d){
+  const k=(n,t,c='')=>`<div class="k ${c}"><b>${esc(n)}</b><span>${t}</span></div>`;
+  const days=d.por_dia||[],max=Math.max(1,...days.map(x=>x.n));
+  const vers=d.versiones||[],vmax=Math.max(1,...vers.map(x=>x.n));
+  const fmt=s=>{const [y,m,dd]=String(s).split('-');return dd+'/'+m};
+  $('out').innerHTML=`<div class="grid">
+    ${k(d.total,'teléfonos en total','main')}
+    ${k(d.hoy,'usaron la app hoy')}${k(d.semana,'en los últimos 7 días')}${k(d.mes,'en los últimos 30 días')}
+    ${k(d.nuevos_semana,'nuevos esta semana')}${k(d.android,'con el APK')}${k(d.web,'en la versión web')}${k(d.aperturas,'aperturas en total')}
+  </div>
+  <h2>Teléfonos por día (últimos 14 días)</h2>
+  ${days.length?days.map(x=>`<div class="bar"><span>${fmt(x.dia)}</span><i style="width:${x.n/max*100}%"></i><em>${esc(x.n)}</em></div>`).join(''):'<p class="sub">Todavía no hay datos.</p>'}
+  <h2>Versiones del APK instaladas</h2>
+  ${vers.length?vers.map(x=>`<div class="bar"><span>v${esc(x.v)}</span><i style="width:${x.n/vmax*100}%"></i><em>${esc(x.n)}</em></div>`).join(''):'<p class="sub">Todavía nadie con el APK.</p>'}`;
+}
+$('f').addEventListener('submit',e=>{e.preventDefault();load()});
+if(saved)load();
+}
+</script>
+</body>
+</html>

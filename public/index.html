@@ -28,10 +28,21 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid va
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true"><div class="ib"><img src="icon-512.png" alt=""></div><b>OmegaSound</b></div>
 
 <style>
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(16px + env(safe-area-inset-top)) 0 6px}
-h1{font:800 30px/1.05 Syne,sans-serif;margin:0}
+h1{font:800 30px/1.05 Syne,sans-serif;margin:0;display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:10px;flex:none;box-shadow:0 4px 14px rgba(110,60,240,.35);transition:transform .08s linear;will-change:transform}
+#intro{position:fixed;inset:0;z-index:60;background:#16181d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:introOut .45s ease 1.45s forwards}
+#intro .ib{position:relative;width:136px;height:136px;border-radius:32px;overflow:hidden;box-shadow:0 18px 50px rgba(110,60,240,.45);animation:introIn .9s cubic-bezier(.2,1.5,.4,1) both}
+#intro .ib img{width:100%;height:100%;display:block}
+#intro .ib::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%);animation:introShine .7s ease .75s forwards}
+#intro b{font:800 26px Syne,sans-serif;color:#f3efe8;opacity:0;animation:introTxt .5s ease .55s forwards}
+@keyframes introIn{0%{transform:scale(.2) rotate(-30deg);opacity:0}55%{opacity:1}100%{transform:none}}
+@keyframes introShine{to{transform:translateX(120%)}}
+@keyframes introTxt{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes introOut{to{opacity:0;visibility:hidden}}
 .gear{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
 .tabs,.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
 .tab,.g{flex:none;height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-weight:500;white-space:nowrap;font-size:15px}
@@ -41,7 +52,7 @@ h1{font:800 30px/1.05 Syne,sans-serif;margin:0}
 </style>
 <div class="wrap">
   <header class="top">
-    <h1>OmegaSound</h1>
+    <h1><img class="logo" id="logo" src="icon-192.png" alt="">OmegaSound</h1>
     <button class="gear" id="gear" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
   </header>
   <nav class="tabs" role="tablist">
@@ -883,7 +894,7 @@ $('rep').addEventListener('click',()=>{repeat=(repeat+1)%3;setRep();ls.set('mm-r
 let seeking=false;
 $('seek').addEventListener('input',()=>{seeking=true;$('cur').textContent=fmt(P.dur()*$('seek').value/100)});
 $('seek').addEventListener('change',()=>{const d=P.dur();if(d)P.seek(d*$('seek').value/100);seeking=false});
-const setPlay=()=>{const on=playing();$('disc').classList.toggle('on',on);$('pIco').innerHTML=on?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';$('play').setAttribute('aria-label',on?'Pausa':'Reproducir');
+const setPlay=()=>{const on=playing();logoStart();$('disc').classList.toggle('on',on);$('pIco').innerHTML=on?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';$('play').setAttribute('aria-label',on?'Pausa':'Reproducir');
   if('mediaSession' in navigator){try{navigator.mediaSession.playbackState=on?'playing':'paused'}catch(e){}}
   natMedia();bocUpd()};
 let errCount=0,loadTimer=null,loadingId=null;
@@ -952,6 +963,21 @@ if(OM){try{OM.addListener('mediaAction',d=>{
   else if(a==='prev')$('prev').click();
   else if(a==='seek'&&!now?.live)P.seek(Number(d.pos)||0);
 })}catch(e){}}
+
+/* ---------- Logo que late con la música ---------- */
+let logoRaf=0,logoBuf=null;
+const calm=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function logoStart(){if(!logoRaf&&!calm&&playing())logoRaf=requestAnimationFrame(logoLoop)}
+function logoLoop(){
+  const el=$('logo');
+  if(!playing()){el.style.transform='';logoRaf=0;return}
+  let s;
+  if(analyser&&au===auB){if(!logoBuf)logoBuf=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(logoBuf);let b=0;for(let i=0;i<8;i++)b+=logoBuf[i];s=1+Math.pow(b/(8*255),2)*.28}
+  else s=1+.07*Math.pow(Math.max(0,Math.sin(performance.now()/1000*Math.PI*2)),3);
+  el.style.transform='scale('+s.toFixed(3)+')';
+  logoRaf=requestAnimationFrame(logoLoop);
+}
+setTimeout(()=>{$('intro')?.remove()},calm?0:2000);
 
 /* ---------- Más escuchadas ---------- */
 function countPlay(t){

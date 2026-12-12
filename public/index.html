@@ -222,8 +222,51 @@ h2.sec{font:700 20px/1.2 Syne,sans-serif;margin:16px 2px 8px}
       <button class="tl" id="tQueue"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h7M17 15v6l4-3z"/></svg>Cola</button>
       <button class="tl" id="tSleep"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span id="sleepLbl">Dormir</span></button>
       <button class="tl" id="tEq"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="currentColor"/><circle cx="12" cy="8" r="2" fill="currentColor"/><circle cx="18" cy="16" r="2" fill="currentColor"/></svg>Ecualizador</button>
+      <button class="tl" id="tBoc"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="14" r="4"/><circle cx="12" cy="6.5" r="1" fill="currentColor"/></svg>Bocina</button>
     </div>
   </div>
+</div>
+<style>
+.boc{position:fixed;inset:0;z-index:8;background:#0d0e11;color:#f3efe8;display:flex;flex-direction:column;align-items:center;padding:calc(14px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-left)) calc(18px + env(safe-area-inset-bottom));overflow:auto}
+.bTop{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:640px}
+.bClock{font:800 clamp(40px,13vw,72px)/1 Syne,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.bX{width:52px;height:52px;border-radius:50%;background:#1f2228;color:#f3efe8;font-size:22px}
+.bArt{width:min(62vw,300px);aspect-ratio:1;border-radius:50%;margin:clamp(14px,4vh,34px) 0 14px;background:#141519 center/cover;box-shadow:0 0 0 10px #1a1c21,0 20px 50px rgba(0,0,0,.6);display:grid;place-items:center;font-size:60px;color:#3a3d45}
+.boc.on .bArt{animation:spin 9s linear infinite}
+.bT{font:800 clamp(24px,7vw,36px)/1.1 Syne,sans-serif;text-align:center;text-wrap:balance;max-width:640px}
+.bA{color:#9a9890;font-size:18px;text-align:center;margin-top:4px}
+.bBar{width:100%;max-width:560px;height:6px;background:#3a3e47;border-radius:3px;margin:16px 0 4px;overflow:hidden}
+.bBar i{display:block;height:100%;width:0;background:var(--red)}
+.bTimes{width:100%;max-width:560px;display:flex;justify-content:space-between;color:#9a9890;font-size:14px;font-variant-numeric:tabular-nums}
+.bCtr{display:flex;align-items:center;justify-content:center;gap:clamp(16px,7vw,40px);margin:clamp(12px,3vh,26px) 0}
+.bCtr button{width:76px;height:76px;border-radius:50%;background:#1f2228;color:#f3efe8;display:grid;place-items:center}
+.bCtr .bP{width:112px;height:112px;background:var(--red);box-shadow:0 10px 30px rgba(232,68,46,.45)}
+.bVol{display:flex;align-items:center;gap:12px;width:100%;max-width:460px;color:#9a9890}
+.bVol input{flex:1;accent-color:var(--red);height:36px}
+.bOpts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;max-width:640px}
+.bOpts button{min-height:48px;padding:0 18px;border-radius:24px;background:#1f2228;color:#f3efe8;font-weight:500;font-size:15px}
+.bOpts button[aria-pressed=true]{background:#f3efe8;color:#0d0e11}
+.bNote{color:#9a9890;font-size:13px;text-align:center;max-width:460px;margin:14px 0 0}
+</style>
+<div class="boc" id="boc" role="dialog" aria-modal="true" aria-label="Modo bocina" hidden>
+  <div class="bTop"><div class="bClock" id="bClock">0:00</div><button class="bX" id="bX" aria-label="Salir del modo bocina">✕</button></div>
+  <div class="bArt" id="bArt">♪</div>
+  <div class="bT" id="bT">Elige algo para escuchar</div>
+  <div class="bA" id="bA">Toca "Todo lo mío en aleatorio" para empezar</div>
+  <div class="bBar"><i id="bFill"></i></div>
+  <div class="bTimes"><span id="bCur">0:00</span><span id="bTot">0:00</span></div>
+  <div class="bCtr">
+    <button id="bPrev" aria-label="Anterior"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button class="bP" id="bPlay" aria-label="Reproducir"><svg id="bIco" width="48" height="48" viewBox="0 0 24 24" fill="#fff"><path d="M7 4v16l13-8z"/></svg></button>
+    <button id="bNext" aria-label="Siguiente"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+  </div>
+  <label class="bVol"><span aria-hidden="true">🔈</span><input id="bVol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volumen"><span aria-hidden="true">🔊</span></label>
+  <div class="bOpts">
+    <button id="bAll">🔀 Todo lo mío en aleatorio</button>
+    <button id="bRadio">📻 Radio de Guatemala</button>
+    <button id="bWake" aria-pressed="false">💡 Pantalla siempre encendida</button>
+  </div>
+  <p class="bNote" id="bNote">Tus MP3, descargas y la radio siguen sonando con la pantalla apagada. Controla todo desde la pantalla de bloqueo o desde aquí.</p>
 </div>
 <div class="shade" id="shade" hidden></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden><div class="in"><div class="shd"><div class="grab"></div><button class="sx" id="sheetX" aria-label="Cerrar">✕</button></div><div id="sheetBody"></div></div></div>
@@ -720,6 +763,7 @@ function updNow(){
   $('bDl').hidden=now.src==='youtube';
   $('seek').disabled=!!now.live;
   document.title=now.title+' · OmegaSound';
+  bocUpd();
 }
 function step(d){
   if(!queue.length)return;
@@ -764,7 +808,9 @@ $('rep').addEventListener('click',()=>{repeat=(repeat+1)%3;setRep();ls.set('mm-r
 let seeking=false;
 $('seek').addEventListener('input',()=>{seeking=true;$('cur').textContent=fmt(P.dur()*$('seek').value/100)});
 $('seek').addEventListener('change',()=>{const d=P.dur();if(d)P.seek(d*$('seek').value/100);seeking=false});
-const setPlay=()=>{const on=playing();$('disc').classList.toggle('on',on);$('pIco').innerHTML=on?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';$('play').setAttribute('aria-label',on?'Pausa':'Reproducir')};
+const setPlay=()=>{const on=playing();$('disc').classList.toggle('on',on);$('pIco').innerHTML=on?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';$('play').setAttribute('aria-label',on?'Pausa':'Reproducir');
+  if('mediaSession' in navigator){try{navigator.mediaSession.playbackState=on?'playing':'paused'}catch(e){}}
+  bocUpd()};
 let errCount=0,loadTimer=null,loadingId=null;
 function setLoading(on,id){
   clearTimeout(loadTimer);loadingId=on?id:null;
@@ -779,7 +825,7 @@ function wire(el){
   el.addEventListener('stalled',()=>{if(el===au&&now&&!au.paused&&au.readyState<3)setLoading(true,now.id)});
   el.addEventListener('timeupdate',()=>{if(el!==au||seeking||isYT())return;$('cur').textContent=fmt(au.currentTime);
     if(now?.live){$('tot').textContent='EN VIVO';$('seek').value=100;return}
-    $('tot').textContent=fmt(isFinite(au.duration)?au.duration:now?.duration);$('seek').value=au.duration&&isFinite(au.duration)?au.currentTime/au.duration*100:0});
+    $('tot').textContent=fmt(isFinite(au.duration)?au.duration:now?.duration);posState();$('seek').value=au.duration&&isFinite(au.duration)?au.currentTime/au.duration*100:0});
   el.addEventListener('play',()=>{if(el===au&&!isYT())setPlay()});
   el.addEventListener('pause',()=>{if(el===au&&!isYT())setPlay()});
   el.addEventListener('playing',()=>{if(el===au){errCount=0;setLoading(false)}});
@@ -798,8 +844,86 @@ if('mediaSession' in navigator){try{
   navigator.mediaSession.setActionHandler('pause',()=>P.pause());
   navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
   navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
-  navigator.mediaSession.setActionHandler('seekto',d=>{if(!now?.live)P.seek(d.seekTime)});
-}catch(e){}}
+  navigator.mediaSession.setActionHandler('seekto',d=>{if(!now?.live)P.seek(d.seekTime);posState(true)});
+}catch(e){}
+  for(const [a,d] of [['seekbackward',-10],['seekforward',10]]){try{navigator.mediaSession.setActionHandler(a,x=>{if(now?.live)return;const t=Math.max(0,Math.min(P.dur()||0,P.time()+(x?.seekOffset?(d<0?-x.seekOffset:x.seekOffset):d)));P.seek(t);posState(true)})}catch(e){}}
+  try{navigator.mediaSession.setActionHandler('stop',()=>{P.pause()})}catch(e){}
+}
+
+/* ---------- Pantalla de bloqueo: barra de progreso ---------- */
+let posLast=0;
+function posState(force){
+  if(!('mediaSession' in navigator)||!navigator.mediaSession.setPositionState)return;
+  const n=Date.now();if(!force&&n-posLast<4000)return;posLast=n;
+  try{
+    if(!now||now.live){navigator.mediaSession.setPositionState();return}
+    const d=P.dur(),t=P.time();
+    if(d>0&&isFinite(d)&&t<=d)navigator.mediaSession.setPositionState({duration:d,position:t,playbackRate:1});
+  }catch(e){}
+}
+// Si el teléfono pausó el ecualizador al apagar la pantalla, se reactiva al volver
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(playing())actx?.resume?.();bocTick();wakeOn&&wakeGet()}});
+
+/* ---------- Modo bocina ---------- */
+let bocTimer=null,wakeOn=false,wakeLock=null;
+const bocOpen=()=>!$('boc').hidden;
+function bocUpd(){
+  if(!bocOpen())return;
+  const on=playing();
+  $('boc').classList.toggle('on',on);
+  $('bIco').innerHTML=on?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';
+  $('bPlay').setAttribute('aria-label',on?'Pausa':'Reproducir');
+  if(now){
+    $('bT').textContent=now.title;$('bA').textContent=now.artist+(now.live?' · EN VIVO':'');
+    $('bArt').style.backgroundImage=cssUrl(now.image);$('bArt').textContent=now.image?'':(now.live?'📻':'♪');
+  }
+  $('bNote').textContent=now?.src==='youtube'
+    ?'Ojo: YouTube se detiene si apagas la pantalla. Para YouTube con pantalla apagada usa NewPipe; aquí suena perfecto con tus MP3, descargas y radio.'
+    :'Tus MP3, descargas y la radio siguen sonando con la pantalla apagada. Controla todo desde la pantalla de bloqueo o desde aquí.';
+  bocTick();
+}
+function bocTick(){
+  if(!bocOpen())return;
+  const d=new Date();$('bClock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+  if(!now){return}
+  if(now.live){$('bCur').textContent=fmt(P.time());$('bTot').textContent='EN VIVO';$('bFill').style.width='100%';return}
+  const t=P.time(),du=P.dur();
+  $('bCur').textContent=fmt(t);$('bTot').textContent=fmt(du);$('bFill').style.width=(du?Math.min(100,t/du*100):0)+'%';
+}
+async function wakeGet(){
+  try{if(wakeOn&&'wakeLock' in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}}catch(e){}
+}
+function wakeSet(on){
+  wakeOn=on;$('bWake').setAttribute('aria-pressed',on);
+  if(on){if(!('wakeLock' in navigator)){toast('Este teléfono no permite mantener la pantalla encendida');wakeOn=false;$('bWake').setAttribute('aria-pressed',false);return}wakeGet();toast('La pantalla no se apagará mientras estés aquí')}
+  else{try{wakeLock?.release()}catch(e){}wakeLock=null}
+}
+function bocShow(on){
+  $('boc').hidden=!on;document.body.style.overflow=on?'hidden':'';
+  clearInterval(bocTimer);bocTimer=null;
+  if(on){$('bVol').value=P.getVol();bocUpd();bocTimer=setInterval(bocTick,1000);$('bPlay').focus()}
+  else wakeSet(false);
+}
+$('tBoc').addEventListener('click',()=>bocShow(true));
+$('bX').addEventListener('click',()=>bocShow(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bocOpen())bocShow(false)});
+$('bPlay').addEventListener('click',()=>$('play').click());
+$('bNext').addEventListener('click',()=>step(1));
+$('bPrev').addEventListener('click',()=>$('prev').click());
+$('bVol').addEventListener('input',e=>P.setVol(Number(e.target.value)));
+$('bWake').addEventListener('click',()=>wakeSet(!wakeOn));
+$('bAll').addEventListener('click',()=>{
+  const mine=[...locals,...dlMeta.filter(t=>fileIds.has(t.id))];
+  if(!mine.length){toast('Aún no tienes MP3 ni descargas. Agrégalos en Mi biblioteca');return}
+  const arr=mine.slice();for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
+  if(repeat===0){repeat=1;setRep();ls.set('mm-rep',repeat)}
+  setQueue(arr,0);playAt(0);toast(arr.length+' canciones en aleatorio, sin internet');
+});
+$('bRadio').addEventListener('click',async()=>{
+  toast('Buscando radios…');
+  try{const r=await radios({countrycode:'GT'});if(!r.length)throw 0;lists.radio=r;radioLoaded=true;setQueue(r,0);playAt(0)}
+  catch(e){toast('La radio necesita internet')}
+});
 
 /* ---------- Ajustes ---------- */
 $('gear').addEventListener('click',()=>{$('keyIn').value=jkey;$('keyMsg').textContent=jkey?'Jamendo conectado.':'';$('ytIn').value=ytkey;$('ytMsg').textContent=ytkey?'YouTube conectado.':'';$('setup').hidden=!$('setup').hidden});

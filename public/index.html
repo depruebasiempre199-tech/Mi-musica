@@ -34,6 +34,21 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid va
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(16px + env(safe-area-inset-top)) 0 6px}
 h1{font:800 clamp(22px,6.4vw,30px)/1.05 Syne,sans-serif;margin:0;display:flex;align-items:center;gap:10px;flex:1;min-width:0;white-space:nowrap}
 h1 span{overflow:hidden;text-overflow:ellipsis}
+.me{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:22px;font-weight:700;color:#fff;border:2px solid var(--line);overflow:hidden}
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none;line-height:1}
+.avGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.avGrid button{aspect-ratio:1;border-radius:50%;font-size:24px;background:var(--bg);border:2px solid var(--line);display:grid;place-items:center}
+.avGrid button[aria-pressed=true]{border-color:var(--red)}
+.colGrid{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 14px}
+.colGrid button{width:36px;height:36px;border-radius:50%;border:3px solid transparent}
+.colGrid button[aria-pressed=true]{border-color:var(--ink)}
+.pStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.pStats div{background:var(--bg);border-radius:14px;padding:12px}
+.pStats b{display:block;font:800 24px Syne,sans-serif}
+.pStats span{font-size:13px;color:var(--mute)}
+.pStats .wide{grid-column:1/-1}
+.code{font:700 19px/1.3 ui-monospace,monospace;letter-spacing:.06em;background:var(--bg);border:1px dashed var(--mute);border-radius:12px;padding:12px;text-align:center;word-break:break-all;margin:8px 0}
+.ok{color:#1d9e75;font-size:13px}
 .logo{width:38px;height:38px;border-radius:10px;flex:none;box-shadow:0 4px 14px rgba(110,60,240,.35);transition:transform .08s linear;will-change:transform}
 #intro{position:fixed;inset:0;z-index:60;background:#16181d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:introOut .45s ease 1.45s forwards}
 #intro .ib{position:relative;width:136px;height:136px;border-radius:32px;overflow:hidden;box-shadow:0 18px 50px rgba(110,60,240,.45);animation:introIn .9s cubic-bezier(.2,1.5,.4,1) both}
@@ -54,6 +69,7 @@ h1 span{overflow:hidden;text-overflow:ellipsis}
 <div class="wrap">
   <header class="top">
     <h1><img class="logo" id="logo" src="icon-192.png" alt=""><span>OmegaSound</span></h1>
+    <button class="me" id="me" aria-label="Mi perfil"></button>
     <button class="gear" id="gear" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
   </header>
   <nav class="tabs" role="tablist">
@@ -342,7 +358,7 @@ let shuffle=ls.get('mm-shuf',false),repeat=ls.get('mm-rep',0);
 let queue=[],qi=-1,now=null,objUrl=null;
 let homeSrc='youtube',genre='',homeOff=0,libTab='all',openPl=null;
 const lists={home:[],search:[],radio:[],lib:[]};
-const savePls=()=>ls.set('mm-pls',pls);
+const savePls=()=>{ls.set('mm-pls',pls);if(typeof bkSoon==='function')bkSoon()};
 
 /* ---------- Base de datos local ---------- */
 let db=null;
@@ -607,7 +623,7 @@ $('main').addEventListener('click',async e=>{
   if(a==='fav')toggleFav(t);
   if(a==='menu')trackMenu(t,{pl:libTab==='pls'&&row.dataset.list==='lib'?openPl:null});
 });
-function toggleFav(t){const on=!isFav(t.id);if(!on)favs=favs.filter(f=>f.id!==t.id);else favs.unshift(slim(t));ls.set('mm-favs',favs);paint();if(now&&now.id===t.id){$('bFav').innerHTML=heart(on).replace(/20/g,'22')+(on?'En favoritas':'Agregar a favoritas');$('bFav').setAttribute('aria-pressed',on)}toast(on?'♥ Agregada a favoritas':'Quitada de favoritas')}
+function toggleFav(t){const on=!isFav(t.id);if(!on)favs=favs.filter(f=>f.id!==t.id);else favs.unshift(slim(t));ls.set('mm-favs',favs);bkSoon();paint();if(now&&now.id===t.id){$('bFav').innerHTML=heart(on).replace(/20/g,'22')+(on?'En favoritas':'Agregar a favoritas');$('bFav').setAttribute('aria-pressed',on)}toast(on?'♥ Agregada a favoritas':'Quitada de favoritas')}
 async function deleteFile(t){
   try{await rq(st('files','readwrite').delete(t.id));if(t.src==='local')await rq(st('local','readwrite').delete(t.id))}catch(err){}
   fileIds.delete(t.id);locals=locals.filter(x=>x.id!==t.id);dlMeta=dlMeta.filter(x=>x.id!==t.id);ls.set('mm-dlmeta',dlMeta);
@@ -981,8 +997,151 @@ function logoLoop(){
 }
 setTimeout(()=>{$('intro')?.remove()},calm?0:2000);
 
+/* ---------- Perfil (local) y respaldo con código ---------- */
+const AV_EMOJI=['🎧','🎸','🎤','🥁','🎹','🎷','🦁','🐯','🐺','🦊','🐼','🐱','🌮','🔥','⚡','🌙','⭐','🚀','👑','😎','🤠','🎃','🎅'];
+const AV_COL=['#e8442e','#d4537e','#7f77dd','#378add','#1d9e75','#ef9f27','#444444'];
+let prof=ls.get('mm-prof',null);
+let bk=ls.get('mm-bk',null);           // {code, at}
+const ym=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+let month=ls.get('mm-month',{});
+function monthNow(){if(month.ym!==ym())month={ym:ym(),secs:0,songs:0,art:{}};return month}
+function initials(n){return String(n||'').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'♪'}
+function avHTML(size,p){
+  p=p||prof;const c=(p&&p.c)||'#7f77dd';
+  const inner=p&&p.e?`<span style="font-size:${Math.round(size*.55)}px">${esc(p.e)}</span>`:`<span style="font-size:${Math.round(size*.4)}px">${esc(initials(p&&p.name))}</span>`;
+  return `<span class="av" style="width:${size}px;height:${size}px;background:${esc(c)}">${inner}</span>`;
+}
+function paintMe(){const b=$('me');b.style.background=(prof&&prof.c)||'var(--card)';b.innerHTML=prof?(prof.e?esc(prof.e):`<span style="font-size:16px">${esc(initials(prof.name))}</span>`):'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--mute)"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'}
+function trackListen(){
+  setInterval(()=>{if(!playing()||document.hidden&&!OM)return;const m=monthNow();m.secs+=5;if(m.secs%60===0)ls.set('mm-month',m)},5000);
+}
+function monthSong(t){const m=monthNow();m.songs++;if(t.artist)m.art[t.artist]=(m.art[t.artist]||0)+1;const ks=Object.keys(m.art);if(ks.length>300){ks.sort((a,b)=>m.art[a]-m.art[b]).slice(0,ks.length-300).forEach(k=>delete m.art[k])}ls.set('mm-month',m)}
+function profEditor(first){
+  let e=prof?.e||'',c=prof?.c||AV_COL[2];
+  const draw=()=>{
+    $('pvAv').innerHTML=avHTML(76,{name:$('pvName').value||prof?.name||'',e,c});
+    document.querySelectorAll('#avG button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===e));
+    document.querySelectorAll('#colG button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));
+  };
+  sheetAct={
+    emo:b=>{e=b.dataset.e;draw()},
+    col:b=>{c=b.dataset.c;draw()},
+    skip:()=>{ls.set('mm-prof-skip',Date.now());closeSheet()},
+    submit:f=>{const n=$('pvName').value.trim().slice(0,30);if(!n){$('pvErr').textContent='Escribe tu nombre o un apodo';return}
+      prof={name:n,e,c};ls.set('mm-prof',prof);paintMe();closeSheet();toast(first?'¡Bienvenido, '+n+'!':'Perfil guardado');bkSoon()}
+  };
+  openSheet(`<h3>${first?'¡Bienvenido a OmegaSound!':'Tu perfil'}</h3><p class="sub">${first?'¿Cómo te llamamos? Se guarda solo en este celular.':'Cambia tu nombre o tu avatar.'}</p>
+    <div style="display:flex;justify-content:center;margin:6px 0 12px" id="pvAv"></div>
+    <form><input class="inp" id="pvName" maxlength="30" placeholder="Tu nombre o apodo" value="${esc(prof?.name||'')}" style="width:100%" aria-label="Nombre">
+    <p class="sub" id="pvErr" style="color:var(--red);margin:4px 0 0;min-height:18px"></p>
+    <p class="sub" style="margin:6px 0 0">Elige un avatar (o deja tus iniciales)</p>
+    <div class="avGrid" id="avG"><button type="button" data-s="emo" data-e="" aria-label="Iniciales" style="font-size:15px;font-weight:700">Aa</button>${AV_EMOJI.map(x=>`<button type="button" data-s="emo" data-e="${x}" aria-label="Avatar ${x}">${x}</button>`).join('')}</div>
+    <p class="sub" style="margin:0">Color</p>
+    <div class="colGrid" id="colG">${AV_COL.map(x=>`<button type="button" data-s="col" data-c="${x}" style="background:${x}" aria-label="Color"></button>`).join('')}</div>
+    <button class="btn" type="submit" style="width:100%;justify-content:center">${first?'Listo':'Guardar'}</button></form>
+    ${first?'<button class="opt" data-s="skip" style="justify-content:center;color:var(--mute);margin-top:6px">Ahora no</button>':''}`);
+  $('pvName').addEventListener('input',draw);draw();
+}
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'};
+function profSheet(){
+  if(!prof)return profEditor(true);
+  const m=monthNow();const top=Object.entries(m.art).sort((a,b)=>b[1]-a[1])[0];
+  const h=m.secs/3600;
+  sheetAct={
+    edit:()=>profEditor(false),
+    bk:()=>bkStart(),
+    bknow:async()=>{toast('Respaldando…');await bkSave(true);profSheet()},
+    copy:async()=>{try{await navigator.clipboard.writeText(bk.code);toast('Código copiado')}catch(e){toast('Mantén presionado el código para copiarlo')}},
+    restore:()=>bkRestoreSheet(),
+    stop:async b=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Toca otra vez: se borra el respaldo de la nube';return}
+      try{await sb('backup_delete',{p_code:bk.code})}catch(e){}bk=null;ls.set('mm-bk',null);toast('Respaldo borrado de la nube');profSheet()}
+  };
+  openSheet(`<div style="display:flex;align-items:center;gap:14px;margin-bottom:6px">${avHTML(64)}<div style="min-width:0"><h3 style="margin:0">Hola, ${esc(prof.name)}</h3>
+      ${bk?`<div class="ok">☁ Respaldado ${bk.at?ago(bk.at):''}</div>`:'<p class="sub" style="margin:2px 0 0">Tu música está solo en este celular</p>'}</div></div>
+    <button class="opt" data-s="edit">✎ Cambiar nombre o avatar</button>
+    <p class="sub" style="margin:10px 0 0">Tu música este mes</p>
+    <div class="pStats"><div><b>${h>=1?Math.round(h)+' h':Math.round(m.secs/60)+' min'}</b><span>escuchados</span></div><div><b>${m.songs}</b><span>canciones</span></div>
+      ${top?`<div class="wide"><span>Tu artista más escuchado</span><b style="font-size:18px;margin-top:4px">${esc(top[0])}</b></div>`:''}
+      <div><b>${favs.length}</b><span>favoritas</span></div><div><b>${pls.length}</b><span>listas</span></div></div>
+    ${bk?`<p class="sub" style="margin:0">Tu código de respaldo. Guárdalo: con él recuperas todo en otro celular.</p><div class="code">${esc(bk.code)}</div>
+      <button class="opt" data-s="copy">⧉ Copiar código</button><button class="opt" data-s="bknow">☁ Respaldar ahora</button>
+      <button class="opt" data-s="restore">↺ Usar otro código en este celular</button>
+      <button class="opt" data-s="stop" style="color:var(--mute)">Dejar de respaldar</button>`
+    :`<button class="btn" data-s="bk" style="width:100%;justify-content:center;margin-top:4px">☁ Respaldar mi música</button>
+      <button class="opt" data-s="restore" style="justify-content:center">Ya tengo un código de respaldo</button>`}`);
+}
+async function sb(fn,body){
+  const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||'error');return j;
+}
+function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint8Array(16));let s='';for(let i=0;i<16;i++){s+=A[b[i]%32];if(i%4===3&&i<15)s+='-'}return 'OMEGA-'+s}
+const normCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^OMEGA/,'');
+const fmtCode=c=>{const n=normCode(c);return 'OMEGA-'+n.match(/.{1,4}/g).join('-')};
+function bkData(){
+  const keep=t=>t&&t.src!=='local';
+  return {v:1,prof,favs:favs.filter(keep),pls:pls.map(p=>({...p,tracks:p.tracks.filter(keep)})),hist:hist.filter(keep).slice(0,60),
+    plays:Object.fromEntries(Object.entries(plays).filter(([k,x])=>keep(x.t))),hidden:[...hidden],lyr:Object.fromEntries(Object.entries(lyrCache).filter(([k,x])=>x.src==='user')),month,eq:{on:eqOn,g:eqGains,p:eqPreset}};
+}
+let bkTimer=null;
+function bkSoon(){if(!bk)return;clearTimeout(bkTimer);bkTimer=setTimeout(()=>bkSave(false),20000)}
+async function bkSave(loud){
+  if(!bk||!navigator.onLine){if(loud)toast('Sin internet: se respalda cuando vuelva');return}
+  try{const at=await sb('backup_save',{p_code:normCode(bk.code),p_data:bkData()});bk.at=Date.parse(at)||Date.now();ls.set('mm-bk',bk);if(loud)toast('Todo respaldado ☁')}
+  catch(e){if(loud)toast('No se pudo respaldar. Intenta más tarde')}
+}
+async function bkStart(){
+  if(!prof)return profEditor(true);
+  const code=newCode();toast('Creando tu respaldo…');
+  try{await sb('backup_save',{p_code:normCode(code),p_data:bkData()});}catch(e){toast('No se pudo crear el respaldo. Revisa tu internet');return}
+  bk={code,at:Date.now()};ls.set('mm-bk',bk);
+  sheetAct={copy:async()=>{try{await navigator.clipboard.writeText(code);toast('Código copiado')}catch(e){toast('Mantén presionado el código para copiarlo')}},done:()=>closeSheet()};
+  openSheet(`<h3>☁ Tu música está respaldada</h3><p class="sub">Este es tu código. Guárdalo en un lugar seguro, por ejemplo mándatelo por WhatsApp o anótalo. Con él recuperas favoritas, listas e historial en cualquier celular.</p>
+    <div class="code">${esc(code)}</div><button class="opt" data-s="copy">⧉ Copiar código</button>
+    <p class="sub" style="margin-top:8px">No lo compartas: quien tenga el código puede ver y cambiar tu respaldo. Desde ahora se respalda solo.</p>
+    <button class="btn" data-s="done" style="width:100%;justify-content:center">Ya lo guardé</button>`);
+}
+function bkRestoreSheet(){
+  sheetAct={submit:async f=>{
+    const raw=f.querySelector('input').value;const n=normCode(raw);
+    if(n.length!==16){$('rsErr').textContent='El código tiene 16 letras y números después de OMEGA';return}
+    $('rsErr').textContent='Buscando…';
+    let r=null;try{r=await sb('backup_load',{p_code:n})}catch(e){$('rsErr').textContent='Sin conexión. Intenta de nuevo';return}
+    if(!r||!r.data){$('rsErr').textContent='No encontré ese código. Revísalo';return}
+    bkMerge(r.data);bk={code:fmtCode(n),at:Date.parse(r.updated_at)||Date.now()};ls.set('mm-bk',bk);
+    closeSheet();paint();paintMe();toast('¡Listo! Tu música regresó 🎶');bkSoon();
+  }};
+  openSheet(`<h3>Recuperar mi música</h3><p class="sub">Escribe el código que guardaste. Lo que ya tienes en este celular se junta con tu respaldo.</p>
+    <form><input class="inp" placeholder="OMEGA-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" style="width:100%;font-family:ui-monospace,monospace;letter-spacing:.05em" aria-label="Código de respaldo">
+    <p class="sub" id="rsErr" style="color:var(--red);margin:6px 0;min-height:18px"></p>
+    <button class="btn" type="submit" style="width:100%;justify-content:center">Recuperar</button></form>`);
+}
+function bkMerge(d){
+  if(!d)return;
+  const uni=(a,b)=>{const m=new Map();[...(b||[]),...(a||[])].forEach(t=>t&&t.id&&!m.has(t.id)&&m.set(t.id,t));return [...m.values()]};
+  if(d.prof&&!prof){prof=d.prof;ls.set('mm-prof',prof)}
+  favs=uni(favs,d.favs);ls.set('mm-favs',favs);
+  for(const p of d.pls||[]){const mine=pls.find(x=>x.id===p.id);if(mine)mine.tracks=uni(mine.tracks,p.tracks);else pls.push(p)}savePls();
+  hist=uni(hist,d.hist).slice(0,60);ls.set('mm-hist',hist);
+  for(const [k,x] of Object.entries(d.plays||{})){if(!plays[k]||plays[k].n<x.n)plays[k]=x}ls.set('mm-plays',plays);
+  (d.hidden||[]).forEach(h=>hidden.add(h));ls.set('mm-hidden',[...hidden]);
+  Object.assign(lyrCache,d.lyr||{});ls.set('mm-lyr',lyrCache);
+  if(d.month&&d.month.ym===ym()&&(!month.ym||d.month.secs>month.secs)){month=d.month;ls.set('mm-month',month)}
+}
+function bkNudge(){
+  if(bk||!prof)return;const last=ls.get('mm-bk-nudge',0);if(Date.now()-last<7*864e5)return;
+  if(favs.length<10&&!pls.some(p=>p.tracks.length))return;
+  ls.set('mm-bk-nudge',Date.now());
+  sheetAct={yes:()=>bkStart(),no:()=>closeSheet()};
+  openSheet(`<h3>Ya tienes ${favs.length} favoritas${pls.length?' y '+pls.length+(pls.length>1?' listas':' lista'):''} 🎶</h3>
+    <p class="sub">No las pierdas si cambias de celular. Te damos un código y se respalda solo. Sin correo, sin contraseñas.</p>
+    <button class="btn" data-s="yes" style="width:100%;justify-content:center">☁ Respaldar mi música</button>
+    <button class="opt" data-s="no" style="justify-content:center;color:var(--mute)">Ahora no</button>`);
+}
+$('me').addEventListener('click',()=>profSheet());
+
 /* ---------- Más escuchadas ---------- */
 function countPlay(t){
+  monthSong(t);bkSoon();
   const c=plays[t.id]||{n:0};c.n++;c.t=slim(t);plays[t.id]=c;
   const ks=Object.keys(plays);if(ks.length>500){ks.sort((a,b)=>plays[a].n-plays[b].n).slice(0,ks.length-500).forEach(k=>delete plays[k])}
   ls.set('mm-plays',plays);
@@ -1272,6 +1431,9 @@ setShuf();setRep();paintChips();updTools();
   const last=ls.get('mm-last',null);if(last&&!last.live){now=last;queue=[last];qi=0}
   paint();loadHome();
 })();
+paintMe();trackListen();
+setTimeout(()=>{if(!prof&&!ls.get('mm-prof-skip',0))profEditor(true);else bkNudge()},2600);
+setTimeout(()=>{if(bk)bkSave(false)},9000);
 if('serviceWorker' in navigator&&!NATIVE){
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});setInterval(()=>r.update().catch(()=>{}),30*60*1000)}).catch(()=>{});
   let reloaded=false;

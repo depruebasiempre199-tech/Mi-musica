@@ -1,0 +1,6 @@
+{
+  "appId": "com.omegasound.app",
+  "appName": "OmegaSound",
+  "webDir": "../public",
+  "android": { "allowMixedContent": true }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "omegasound-android",
+  "version": "1.0.0",
+  "description": "OmegaSound como app de Android (Capacitor + NewPipeExtractor)",
+  "scripts": {},
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  },
+  "private": true
+}

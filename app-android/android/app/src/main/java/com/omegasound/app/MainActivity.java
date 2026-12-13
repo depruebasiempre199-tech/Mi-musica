@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.EdgeToEdge;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -18,6 +20,19 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         UpdateWorker.schedule(this);
+        // Botón atrás: primero cierra pantallas dentro de la app; si ya no hay nada, manda la app al fondo
+        // (no la cierra, así la música sigue sonando)
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                final WebView w = getBridge() == null ? null : getBridge().getWebView();
+                if (w != null && w.canGoBack()) {
+                    w.goBack();
+                } else {
+                    moveTaskToBack(true);
+                }
+            }
+        });
         // Android 13+: permiso para mostrar los controles de música en la barra y la pantalla de bloqueo
         if (Build.VERSION.SDK_INT >= 33
                 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)

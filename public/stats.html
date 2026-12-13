@@ -33,7 +33,8 @@ h2{font-size:18px;margin:26px 0 10px}
 .acc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
 .pr:first-child{border-top:0}
-.pr b{display:block}.pr small{color:var(--mute)}
+.pr b{display:block}.pr small{color:var(--mute);display:block}
+.who a{color:#5dcaa5;text-decoration:none;font-weight:600}
 .pr .bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .sm{min-height:38px;padding:0 12px;font-size:14px;border-radius:9px}
 .sm.no{background:#2c3038}
@@ -96,6 +97,7 @@ let PIN='';
 async function rpc(fn,body){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||'Error');return j}
 const ago=t=>{const m=Math.round((Date.now()-Date.parse(t))/60000);return m<1?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'};
 let lastCode='';
+const wa=p=>{const d=String(p).replace(/\D/g,'');return d.length===8?'502'+d:d};
 async function loadAcc(){
   if(!PIN)return;let d;
   try{d=await rpc('admin_access',{p_pin:PIN})}catch(e){$('accOut').innerHTML='<h2>Acceso</h2><p class="sub">'+esc(e.message)+'. ¿Ya pegaste el texto de acceso en Supabase?</p>';return}
@@ -104,7 +106,7 @@ async function loadAcc(){
   const pend=d.people.filter(x=>x.status==='pending'||(x.renew&&x.status==='approved')),ok=d.people.filter(x=>live(x)&&!x.renew),
         exp=d.people.filter(x=>x.status==='approved'&&!live(x)&&!x.renew),off=d.people.filter(x=>x.status==='rejected'||x.status==='revoked');
   const until=x=>!x.exp?'Sin vencimiento':live(x)?'Hasta el '+new Date(x.exp).toLocaleDateString('es-GT',{day:'numeric',month:'short'})+' ('+Math.ceil((Date.parse(x.exp)-Date.now())/864e5)+' días)':'Venció el '+new Date(x.exp).toLocaleDateString('es-GT',{day:'numeric',month:'short'});
-  const row=(x,btns)=>`<div class="pr"><div><b>${esc(x.name||'Sin nombre')}${x.status==='pending'?'<span class="tag p">'+(x.exp?'renovar':'nueva')+'</span>':x.renew?'<span class="tag p">renovar</span>':x.status==='approved'?'':'<span class="tag r">'+(x.status==='revoked'?'sin acceso':'rechazada')+'</span>'}</b><small>${x.status==='pending'&&!x.exp?'Pidió acceso '+ago(x.created):until(x)+' · usó la app '+ago(x.seen)}</small></div><div class="bt">${btns}</div></div>`;
+  const row=(x,btns)=>`<div class="pr"><div><b>${esc(x.name||'Sin nombre')}${x.status==='pending'?'<span class="tag p">'+(x.exp?'renovar':'nueva')+'</span>':x.renew?'<span class="tag p">renovar</span>':x.status==='approved'?'':'<span class="tag r">'+(x.status==='revoked'?'sin acceso':'rechazada')+'</span>'}</b><small>${x.status==='pending'&&!x.exp?'Pidió acceso '+ago(x.created):until(x)+' · usó la app '+ago(x.seen)}</small>${x.model||x.phone?`<small class="who">${x.model?'📱 '+esc(x.model):''}${x.model&&x.phone?' · ':''}${x.phone?`<a href="https://wa.me/${esc(wa(x.phone))}" target="_blank" rel="noopener">💬 ${esc(x.phone)}</a>`:''}</small>`:''}</div><div class="bt">${btns}</div></div>`;
   const bt=(dev,st,label,cls,days)=>`<button class="sm ${cls||''}" data-dev="${esc(dev)}" data-st="${st}" data-days="${days==null?30:days}">${label}</button>`;
   const unused=d.invites.filter(i=>!i.used);
   $('accOut').innerHTML=`<h2>Solicitudes${pend.length?' ('+pend.length+')':''}</h2>

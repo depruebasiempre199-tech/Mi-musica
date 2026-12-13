@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid va
   <h2>Activa YouTube</h2>
   <p id="gSub"></p>
   <div class="gWait" id="gWait" hidden></div>
-  <form class="gBox" id="gReq"><b id="gReqT">Pedir acceso</b><input class="inp" id="gName" maxlength="40" placeholder="Tu nombre (ej. Carlos de Portales)" aria-label="Tu nombre"><button class="btn" type="submit" id="gReqB">Pedir acceso</button></form>
+  <form class="gBox" id="gReq"><b id="gReqT">Pedir acceso</b><input class="inp" id="gName" maxlength="40" placeholder="Tu nombre (ej. Carlos de Portales)" aria-label="Tu nombre"><input class="inp" id="gPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="Tu WhatsApp (ej. 5555 1234)" aria-label="Tu número de WhatsApp"><small class="gNote">Solo lo ve el dueño de la app, para confirmar quién eres.</small><button class="btn" type="submit" id="gReqB">Pedir acceso</button></form>
   <form class="gBox" id="gCode"><b>Tengo un código</b><input class="inp" id="gCodeIn" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="Código de invitación" aria-label="Código de invitación" style="font-family:ui-monospace,monospace;letter-spacing:.08em"><button class="btn" type="submit">Entrar</button></form>
   <p class="gMsg" id="gMsg" role="status"></p>
   <button class="gSkip" id="gClose" type="button">Seguir con MP3 y radio</button>
@@ -70,6 +70,7 @@ h1 span{overflow:hidden;text-overflow:ellipsis}
 .gBox .btn{width:100%;justify-content:center}
 .gSkip{margin:10px auto 0;display:block;min-height:44px;padding:0 18px;border-radius:12px;background:none;border:1px solid var(--line);color:var(--ink);font:600 15px Inter,system-ui,sans-serif}
 .lockB{margin-top:12px;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--grad);color:#fff;font:700 15px Inter,system-ui,sans-serif}
+.gNote{display:block;color:var(--mute);font-size:13px;margin:-4px 0 10px}
 .gMsg{min-height:20px;font-size:14px;color:var(--pink);margin:4px 0 0}
 .gWait{font-size:15px;color:var(--ink);background:var(--tint);border-radius:14px;padding:14px;margin-bottom:12px}
 .logo{width:38px;height:38px;border-radius:10px;flex:none;box-shadow:0 4px 14px rgba(110,60,240,.35);transition:transform .08s linear;will-change:transform}
@@ -1656,15 +1657,26 @@ function gateRender(){
   else if(st==='rejected'||st==='revoked'){w.textContent=st==='revoked'?'Tu acceso a YouTube fue retirado.':'Tu solicitud no fue aprobada.';$('gSub').textContent='Puedes volver a pedirlo o usar un código.'}
   else{w.hidden=true;$('gSub').textContent='YouTube en OmegaSound es por invitación. Tus MP3 y la radio funcionan sin código.'}
   if(acc&&acc.name&&!$('gName').value)$('gName').value=acc.name;
+  if(acc&&acc.phone&&!$('gPhone').value)$('gPhone').value=acc.phone;
 }
 function gateOpen(){gateRender();if($('gate').hidden){$('gate').hidden=false;navPush('gate')}}
 function gateClose(fromPop){if($('gate').hidden)return;$('gate').hidden=true;if(!fromPop)navBack('gate');ls.set('mm-gate-seen',1)}
 window.addEventListener('popstate',()=>{if(!$('gate').hidden&&!navStack.includes('gate'))gateClose(true)});
 $('gClose').addEventListener('click',()=>gateClose());
 document.addEventListener('click',e=>{if(e.target.closest('[data-gate]'))gateOpen()});
-function setAcc(j,name){
+let devModel='';
+async function getModel(){
+  if(devModel)return devModel;
+  try{if(OM){const r=await OM.device();devModel=r.model||''}}catch(e){}
+  if(!devModel){try{const h=await navigator.userAgentData?.getHighEntropyValues(['model']);devModel=h?.model||''}catch(e){}}
+  const ua=navigator.userAgent;
+  if(!devModel){const m=ua.match(/Android [\d.]+; ([^;)]+?)(?: Build[^;)]*)?[;)]/);if(m&&m[1]!=='K')devModel=m[1].trim()}
+  if(!devModel)devModel=/iPhone/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Computadora Windows':/Mac/.test(ua)?'Mac':'';
+  return devModel.slice(0,40);
+}
+function setAcc(j,name,phone){
   if(!j||typeof j!=='object'||!j.s)return;
-  const was=ytAllowed();acc={s:j.s,exp:j.exp||null,renew:!!j.renew,name:name||(acc&&acc.name)||'',t:Date.now()};ls.set('mm-acc',acc);
+  const was=ytAllowed();acc={s:j.s,exp:j.exp||null,renew:!!j.renew,name:name||(acc&&acc.name)||'',phone:phone||(acc&&acc.phone)||'',t:Date.now()};ls.set('mm-acc',acc);
   const ok=ytAllowed();
   if(ok&&!was){if(!$('gate').hidden)gateClose();toast('¡YouTube activado! 🎶');loadHome()}
   if(!ok&&was){loadHome();if(now&&now.src==='youtube'){try{P.pause()}catch(e){}}}
@@ -1675,10 +1687,11 @@ async function accCheck(){try{setAcc(await sb('access_check',{p_device:devId()})
 function expWarn(){const d=ytDays();if(!ytAllowed()||d==null||d>3||acc.renew)return;const k=new Date().toDateString();if(ls.get('mm-expw','')===k)return;ls.set('mm-expw',k);
   toastAct('Te quedan '+d+(d===1?' día':' días')+' de YouTube','Renovar',gateOpen)}
 function accAfter(){if(!prof&&!ls.get('mm-prof-skip',0))profEditor(true);else bkNudge()}
-$('gReq').addEventListener('submit',async e=>{e.preventDefault();const n=$('gName').value.trim();if(n.length<2){$('gMsg').textContent='Escribe tu nombre para saber quién eres';return}
-  $('gMsg').textContent='Enviando…';try{setAcc(await sb('access_request',{p_device:devId(),p_name:n}),n);gateRender()}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
+$('gReq').addEventListener('submit',async e=>{e.preventDefault();const n=$('gName').value.trim(),ph=$('gPhone').value.trim();if(n.length<2){$('gMsg').textContent='Escribe tu nombre para saber quién eres';return}
+  if(ph.replace(/\D/g,'').length<8){$('gMsg').textContent='Escribe tu número de WhatsApp completo';return}
+  $('gMsg').textContent='Enviando…';try{setAcc(await sb('access_request',{p_device:devId(),p_name:n,p_phone:ph,p_model:await getModel()}),n,ph);gateRender()}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
 $('gCode').addEventListener('submit',async e=>{e.preventDefault();const c=$('gCodeIn').value.trim();if(c.length<6){$('gMsg').textContent='Escribe el código completo';return}
-  $('gMsg').textContent='Revisando…';try{setAcc(await sb('access_redeem',{p_device:devId(),p_code:c}));$('gCodeIn').value='';if(ytAllowed()&&acc.exp)toast('YouTube activo hasta el '+fmtD(acc.exp))}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
+  $('gMsg').textContent='Revisando…';try{setAcc(await sb('access_redeem',{p_device:devId(),p_code:c,p_model:await getModel()}));$('gCodeIn').value='';if(ytAllowed()&&acc.exp)toast('YouTube activo hasta el '+fmtD(acc.exp))}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)accCheck()});
 accCheck().then(expWarn);
 setTimeout(()=>{if((!acc||acc.s==='none')&&!ls.get('mm-gate-seen',0))gateOpen();else accAfter()},2600);

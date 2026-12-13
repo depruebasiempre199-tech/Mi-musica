@@ -95,6 +95,16 @@ public class OmegaPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void device(final PluginCall call) {
+        JSObject r = new JSObject();
+        String m = android.os.Build.MANUFACTURER, mo = android.os.Build.MODEL;
+        if (m != null && mo != null && !mo.toLowerCase().startsWith(m.toLowerCase())) mo = m.substring(0, 1).toUpperCase() + m.substring(1) + " " + mo;
+        r.put("model", mo == null ? "" : mo);
+        r.put("android", android.os.Build.VERSION.RELEASE);
+        call.resolve(r);
+    }
+
+    @PluginMethod
     public void mediaStop(final PluginCall call) {
         try {
             getContext().stopService(new Intent(getContext(), MediaService.class));

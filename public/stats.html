@@ -30,6 +30,18 @@ h2{font-size:18px;margin:26px 0 10px}
 .bar{display:grid;grid-template-columns:70px minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
 .bar i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--g1),var(--g2))}
 .bar em{font-style:normal;text-align:right;color:var(--mute)}
+.acc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+.pr:first-child{border-top:0}
+.pr b{display:block}.pr small{color:var(--mute)}
+.pr .bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.sm{min-height:38px;padding:0 12px;font-size:14px;border-radius:9px}
+.sm.no{background:#2c3038}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:8px;margin-left:6px;vertical-align:1px}
+.tag.p{background:#4a3a10;color:#fac775}.tag.a{background:#0f3b30;color:#5dcaa5}.tag.r{background:#4a1b1b;color:#f09595}
+.inv{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.inv input{flex:1 1 180px;letter-spacing:0;font-size:16px}
+.code{font:700 20px ui-monospace,monospace;letter-spacing:.12em;background:#121418;border:1px dashed #9a9890;border-radius:12px;padding:12px;text-align:center;margin:8px 0}
 .foot{color:var(--mute);font-size:13px;margin-top:24px}
 </style>
 </head>
@@ -43,6 +55,7 @@ h2{font-size:18px;margin:26px 0 10px}
   </form>
   <div class="msg" id="msg"></div>
   <div id="out"></div>
+  <div id="accOut"></div>
   <p class="foot">Cada teléfono cuenta una vez al día cuando abre la app. Estas estadísticas no incluyen nombres, correos ni canciones.</p>
 </div>
 <script>
@@ -58,7 +71,8 @@ async function load(){
   try{
     const r=await fetch(SB+'/rest/v1/rpc/omega_stats',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_pin:pin})});
     const j=await r.json();
-    if(!r.ok){$('msg').textContent=(j&&j.message)||'No se pudo cargar';return}
+    if(!r.ok||(j&&j.error)){$('msg').textContent=(j&&(j.error||j.message))||'No se pudo cargar';return}
+    PIN=pin;loadAcc();
     try{$('rem').checked?localStorage.setItem('os-pin',pin):localStorage.removeItem('os-pin')}catch(e){}
     $('msg').textContent='';render(j);
   }catch(e){$('msg').textContent='Sin conexión'}
@@ -78,6 +92,36 @@ function render(d){
   <h2>Versiones del APK instaladas</h2>
   ${vers.length?vers.map(x=>`<div class="bar"><span>v${esc(x.v)}</span><i style="width:${x.n/vmax*100}%"></i><em>${esc(x.n)}</em></div>`).join(''):'<p class="sub">Todavía nadie con el APK.</p>'}`;
 }
+let PIN='';
+async function rpc(fn,body){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||'Error');return j}
+const ago=t=>{const m=Math.round((Date.now()-Date.parse(t))/60000);return m<1?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'};
+let lastCode='';
+async function loadAcc(){
+  if(!PIN)return;let d;
+  try{d=await rpc('admin_access',{p_pin:PIN})}catch(e){$('accOut').innerHTML='<h2>Acceso</h2><p class="sub">'+esc(e.message)+'. ¿Ya pegaste el texto de acceso en Supabase?</p>';return}
+  if(d&&d.error){$('accOut').innerHTML='';return}
+  const pend=d.people.filter(x=>x.status==='pending'),ok=d.people.filter(x=>x.status==='approved'),off=d.people.filter(x=>x.status==='rejected'||x.status==='revoked');
+  const row=(x,btns)=>`<div class="pr"><div><b>${esc(x.name||'Sin nombre')}${x.status==='pending'?'<span class="tag p">nueva</span>':x.status==='approved'?'':'<span class="tag r">'+(x.status==='revoked'?'sin acceso':'rechazada')+'</span>'}</b><small>${x.status==='pending'?'Pidió acceso '+ago(x.created):(x.via==='codigo'?'Entró con código · ':x.via==='anterior'?'Desde el inicio · ':'')+'Usó la app '+ago(x.seen)}</small></div><div class="bt">${btns}</div></div>`;
+  const bt=(dev,st,label,cls)=>`<button class="sm ${cls||''}" data-dev="${esc(dev)}" data-st="${st}">${label}</button>`;
+  const unused=d.invites.filter(i=>!i.used);
+  $('accOut').innerHTML=`<h2>Solicitudes de acceso${pend.length?' ('+pend.length+')':''}</h2>
+    <div class="acc">${pend.length?pend.map(x=>row(x,bt(x.device,'approved','✓ Aprobar')+bt(x.device,'rejected','✕','no'))).join(''):'<div class="pr"><small>No hay solicitudes nuevas.</small></div>'}</div>
+    <h2>Invitar con código</h2>
+    <form class="inv" id="invF"><input id="invNote" maxlength="40" placeholder="Para quién (ej. Carlos)" aria-label="Para quién"><button type="submit">Crear código</button></form>
+    ${lastCode?`<div class="code">${esc(lastCode)}</div><p class="sub">Mándaselo junto con el enlace del APK. Sirve para un solo teléfono.</p>`:''}
+    ${unused.length?'<div class="acc">'+unused.map(i=>`<div class="pr"><div><b style="font-family:ui-monospace,monospace;letter-spacing:.1em">${esc(i.code)}</b><small>${esc(i.note||'Sin nota')} · sin usar</small></div><div class="bt"><button class="sm no" data-del="${esc(i.code)}">Borrar</button></div></div>`).join('')+'</div>':''}
+    <h2>Con acceso (${ok.length})</h2>
+    <div class="acc">${ok.length?ok.map(x=>row(x,bt(x.device,'revoked','Quitar acceso','no'))).join(''):'<div class="pr"><small>Nadie todavía.</small></div>'}</div>
+    ${off.length?'<h2>Sin acceso</h2><div class="acc">'+off.map(x=>row(x,bt(x.device,'approved','Dar acceso'))).join('')+'</div>':''}`;
+}
+$('accOut').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.dev){if(b.dataset.st==='revoked'&&!confirmTwice(b))return;b.disabled=true;try{const r=await rpc('admin_set',{p_pin:PIN,p_device:b.dataset.dev,p_status:b.dataset.st});if(r!=='ok')throw new Error(r)}catch(err){$('msg').textContent=err.message}loadAcc()}
+  if(b.dataset.del){b.disabled=true;try{await rpc('admin_invite_delete',{p_pin:PIN,p_code:b.dataset.del})}catch(err){}loadAcc()}
+});
+function confirmTwice(b){if(b.dataset.sure==='1')return true;b.dataset.sure='1';b.textContent='Toca otra vez';return false}
+$('accOut').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id!=='invF')return;
+  try{const c=await rpc('admin_invite',{p_pin:PIN,p_note:$('invNote').value.trim()});if(!c)throw new Error('PIN incorrecto');lastCode=c}catch(err){$('msg').textContent=err.message}loadAcc()});
 $('f').addEventListener('submit',e=>{e.preventDefault();load()});
 if(saved)load();
 }

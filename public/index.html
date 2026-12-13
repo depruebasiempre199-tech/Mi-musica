@@ -28,6 +28,15 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid va
 </style>
 </head>
 <body>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-label="Acceso" hidden><div class="gIn">
+  <img src="icon-192.png" alt="">
+  <h2>OmegaSound es por invitación</h2>
+  <p id="gSub">Pide acceso o escribe tu código de invitación.</p>
+  <div class="gWait" id="gWait" hidden></div>
+  <form class="gBox" id="gReq"><b>Pedir acceso</b><input class="inp" id="gName" maxlength="40" placeholder="Tu nombre (ej. Carlos de Portales)" aria-label="Tu nombre"><button class="btn" type="submit">Pedir acceso</button></form>
+  <form class="gBox" id="gCode"><b>Tengo un código</b><input class="inp" id="gCodeIn" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="Código de invitación" aria-label="Código de invitación" style="font-family:ui-monospace,monospace;letter-spacing:.08em"><button class="btn" type="submit">Entrar</button></form>
+  <p class="gMsg" id="gMsg" role="status"></p>
+</div></div>
 <div id="intro" aria-hidden="true"><div class="ib"><img src="icon-512.png" alt=""></div><b>OmegaSound</b></div>
 
 <style>
@@ -49,6 +58,17 @@ h1 span{overflow:hidden;text-overflow:ellipsis}
 .pStats .wide{grid-column:1/-1}
 .code{font:700 19px/1.3 ui-monospace,monospace;letter-spacing:.06em;background:var(--bg);border:1px dashed var(--mute);border-radius:12px;padding:12px;text-align:center;word-break:break-all;margin:8px 0}
 .ok{color:#1d9e75;font-size:13px}
+.gate{position:fixed;inset:0;z-index:55;background:light-dark(linear-gradient(180deg,#ece6fb,var(--bg) 60%),linear-gradient(180deg,#2b1f47,#16121f 40%,var(--bg) 80%));overflow:auto;display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+.gIn{width:100%;max-width:420px;text-align:center}
+.gIn img{width:88px;height:88px;border-radius:22px;box-shadow:0 14px 40px rgba(139,92,246,.45)}
+.gIn h2{font:800 26px/1.15 Inter,system-ui,sans-serif;margin:16px 0 6px}
+.gIn p{color:var(--mute);margin:0 0 18px}
+.gBox{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;text-align:left;margin-bottom:12px}
+.gBox b{display:block;margin-bottom:8px}
+.gBox .inp{width:100%;margin-bottom:10px}
+.gBox .btn{width:100%;justify-content:center}
+.gMsg{min-height:20px;font-size:14px;color:var(--pink);margin:4px 0 0}
+.gWait{font-size:15px;color:var(--ink);background:var(--tint);border-radius:14px;padding:14px;margin-bottom:12px}
 .logo{width:38px;height:38px;border-radius:10px;flex:none;box-shadow:0 4px 14px rgba(110,60,240,.35);transition:transform .08s linear;will-change:transform}
 #intro{position:fixed;inset:0;z-index:60;background:#16181d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:introOut .45s ease 1.45s forwards}
 #intro .ib{position:relative;width:136px;height:136px;border-radius:32px;overflow:hidden;box-shadow:0 18px 50px rgba(110,60,240,.45);animation:introIn .9s cubic-bezier(.2,1.5,.4,1) both}
@@ -1545,11 +1565,13 @@ let myBuild=0;
 fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{myBuild=+j.build||0;paintUp();sbPing()}).catch(()=>{paintUp();sbPing()});
 /* Contador anónimo: un "aquí estoy" al día por teléfono, sin nombres ni lo que escuchas */
 const SB_URL='https://tqazepkswvjoywmwcvwx.supabase.co',SB_KEY='sb_publishable_Ns9dTmtbL3E9BaaX85pQbQ_Qq2GPDtN';
+function devId(){let id=ls.get('mm-dev','');
+  if(!/^[0-9a-f-]{36}$/.test(id)){id=crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));ls.set('mm-dev',id)}
+  return id}
 function sbPing(){
   try{
     const today=new Date().toLocaleDateString('en-CA');if(ls.get('mm-ping','')===today||!navigator.onLine)return;
-    let id=ls.get('mm-dev','');
-    if(!/^[0-9a-f-]{36}$/.test(id)){id=crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));ls.set('mm-dev',id)}
+    const id=devId();
     fetch(SB_URL+'/rest/v1/rpc/ping',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_device:id,p_platform:OM?'android':'web',p_version:myBuild||0})})
       .then(r=>{if(r.ok)ls.set('mm-ping',today)}).catch(()=>{});
   }catch(e){}
@@ -1604,7 +1626,41 @@ setShuf();setRep();paintChips();updTools();
   paint();loadHome();
 })();
 paintMe();trackListen();
-setTimeout(()=>{if(!prof&&!ls.get('mm-prof-skip',0))profEditor(true);else bkNudge()},2600);
+/* ---------- Acceso por invitación ---------- */
+let acc=ls.get('mm-acc',null),gPoll=null;
+const accOk=()=>acc&&acc.s==='approved';
+function gateShow(state){
+  const g=$('gate');
+  if(state==='approved'){g.hidden=true;clearInterval(gPoll);gPoll=null;return}
+  g.hidden=false;try{P.pause()}catch(e){}
+  $('gMsg').textContent='';
+  const w=$('gWait');
+  if(state==='pending'){w.hidden=false;w.textContent='⏳ Tu solicitud fue enviada. En cuanto te aprueben, la app se abre sola aquí.';$('gReq').hidden=true;$('gSub').textContent='Solo falta que te aprueben.'}
+  else if(state==='rejected'||state==='revoked'){w.hidden=false;w.textContent=state==='revoked'?'Tu acceso fue retirado.':'Tu solicitud no fue aprobada.';$('gReq').hidden=false;$('gSub').textContent='Puedes volver a pedir acceso o usar un código.'}
+  else if(state==='offline'){w.hidden=false;w.textContent='📶 Necesitas internet para revisar tu acceso.';$('gReq').hidden=false}
+  else{w.hidden=true;$('gReq').hidden=false}
+  if(!gPoll&&state==='pending')gPoll=setInterval(()=>accCheck(true),15000);
+}
+async function accCheck(quiet){
+  try{
+    const st=await sb('access_check',{p_device:devId()});
+    acc={s:st,t:Date.now()};ls.set('mm-acc',acc);
+    if(st==='approved'){if(!$('gate').hidden){gateShow('approved');toast('¡Bienvenido a OmegaSound! 🎶');accAfter()}else gateShow('approved')}
+    else gateShow(st);
+  }catch(e){
+    if(accOk()&&Date.now()-acc.t<14*864e5)return;   // aprobado hace poco: deja usarla sin internet
+    if(!quiet||$('gate').hidden)gateShow('offline');
+  }
+}
+function accAfter(){if(!prof&&!ls.get('mm-prof-skip',0))profEditor(true);else bkNudge()}
+$('gReq').addEventListener('submit',async e=>{e.preventDefault();const n=$('gName').value.trim();if(n.length<2){$('gMsg').textContent='Escribe tu nombre para saber quién eres';return}
+  $('gMsg').textContent='Enviando…';try{const st=await sb('access_request',{p_device:devId(),p_name:n});acc={s:st,t:Date.now()};ls.set('mm-acc',acc);gateShow(st);if(st==='approved')accAfter()}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
+$('gCode').addEventListener('submit',async e=>{e.preventDefault();const c=$('gCodeIn').value.trim();if(c.length<6){$('gMsg').textContent='Escribe el código completo';return}
+  $('gMsg').textContent='Revisando…';try{const st=await sb('access_redeem',{p_device:devId(),p_code:c});acc={s:st,t:Date.now()};ls.set('mm-acc',acc);gateShow(st);toast('¡Bienvenido a OmegaSound! 🎶');accAfter()}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)accCheck(true)});
+if(accOk())gateShow('approved');else gateShow(acc?acc.s:'none');
+accCheck(accOk());
+setTimeout(()=>{if(accOk())accAfter()},2600);
 setTimeout(()=>{if(bk)bkSave(false)},9000);
 if('serviceWorker' in navigator&&!NATIVE){
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});setInterval(()=>r.update().catch(()=>{}),30*60*1000)}).catch(()=>{});

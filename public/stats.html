@@ -43,7 +43,11 @@ h2{font-size:18px;margin:26px 0 10px}
 .sm.no{background:#2c3038}
 .sm.lib{background:#2c3038;color:#fac775}
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:8px;margin-left:6px;vertical-align:1px}
-.tag.p{background:#4a3a10;color:#fac775}.tag.a{background:#0f3b30;color:#5dcaa5}.tag.t{background:#1d2f4a;color:#85b7eb}.tag.r{background:#4a1b1b;color:#f09595}
+.tag.p{background:#4a3a10;color:#fac775}.tag.a{background:#0f3b30;color:#5dcaa5}.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chips input{width:86px;min-height:38px;font-size:16px;letter-spacing:0;padding:0 10px}
+.sm.on{outline:2px solid #fff}
+.hint{display:block;color:var(--mute);margin-top:6px}
+.tag.t{background:#1d2f4a;color:#85b7eb}.tag.r{background:#4a1b1b;color:#f09595}
 .inv{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .inv input{flex:1 1 180px;letter-spacing:0;font-size:16px}
 .code{font:700 20px ui-monospace,monospace;letter-spacing:.12em;background:#121418;border:1px dashed #9a9890;border-radius:12px;padding:12px;text-align:center;margin:8px 0}
@@ -100,12 +104,15 @@ function render(d){
 let PIN='';
 async function rpc(fn,body){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||'Error');return j}
 const ago=t=>{const m=Math.round((Date.now()-Date.parse(t))/60000);return m<1?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'};
-let lastCode='';
+let lastCode='',lastD=null,D=30;try{D=+localStorage.getItem('st-days')||30}catch(e){}
+const dTxt=n=>n===1?'1 día':n+' días';
 const wa=p=>{const d=String(p).replace(/\D/g,'');return d.length===8?'502'+d:d};
 async function loadAcc(){
   if(!PIN)return;let d;
   try{d=await rpc('admin_access',{p_pin:PIN})}catch(e){$('accOut').innerHTML='<h2>Acceso</h2><p class="sub">'+esc(e.message)+'. ¿Ya pegaste el texto de acceso en Supabase?</p>';return}
   if(d&&d.error){$('accOut').innerHTML='';return}
+  lastD=d;paintAcc()}
+function paintAcc(){const d=lastD;if(!d)return;
   const live=x=>x.status==='approved'&&(!x.exp||Date.parse(x.exp)>Date.now());
   const pend=d.people.filter(x=>x.status==='pending'||(x.renew&&x.status==='approved')),ok=d.people.filter(x=>live(x)&&!x.renew),
         exp=d.people.filter(x=>x.status==='approved'&&!live(x)&&!x.renew),off=d.people.filter(x=>x.status==='rejected'||x.status==='revoked');
@@ -113,29 +120,39 @@ async function loadAcc(){
   const row=(x,btns)=>`<div class="pr"><div><b><button class="ren" data-ren="${esc(x.device)}" data-name="${esc(x.name||'')}" aria-label="Cambiar nombre">${esc(x.name||'Sin nombre')} <span aria-hidden="true">✎</span></button>${x.status==='pending'?'<span class="tag p">'+(x.via==='prueba'?'terminó prueba':x.exp?'renovar':'nueva')+'</span>':x.renew?'<span class="tag p">renovar</span>':x.status==='approved'?(x.via==='prueba'?'<span class="tag t">prueba</span>':''):'<span class="tag r">'+(x.status==='revoked'?'sin acceso':'rechazada')+'</span>'}</b><small>${x.status==='pending'&&!x.exp?'Pidió acceso '+ago(x.created):until(x)+' · usó la app '+ago(x.seen)}</small>${x.model||x.phone?`<small class="who">${x.model?'📱 '+esc(x.model):''}${x.model&&x.phone?' · ':''}${x.phone?`<a href="https://wa.me/${esc(wa(x.phone))}" target="_blank" rel="noopener">💬 ${esc(x.phone)}</a>`:''}</small>`:''}</div><div class="bt">${btns}</div></div>`;
   const bt=(dev,st,label,cls,days)=>`<button class="sm ${cls||''}" data-dev="${esc(dev)}" data-st="${st}" data-days="${days==null?30:days}">${label}</button>`;
   const unused=d.invites.filter(i=>!i.used);
-  $('accOut').innerHTML=`<h2>Solicitudes${pend.length?' ('+pend.length+')':''}</h2>
-    <div class="acc">${pend.length?pend.map(x=>row(x,bt(x.device,'approved',x.exp&&x.via!=='prueba'?'✓ Renovar 30 días':'✓ Aprobar 30 días')+bt(x.device,'approved','∞ Libre','lib',0)+(x.status==='pending'?bt(x.device,'rejected','✕','no'):''))).join(''):'<div class="pr"><small>No hay solicitudes nuevas.</small></div>'}</div>
+  const ch=[7,15,30,60,90];
+  $('accOut').innerHTML=`<h2>Tiempo a dar</h2>
+    <div class="acc" style="padding:12px 14px"><div class="chips">${ch.map(n=>`<button class="sm ${n===D?'on':'no'}" data-setd="${n}">${n}</button>`).join('')}
+      <input id="dOther" type="number" min="1" max="3650" inputmode="numeric" placeholder="Otro" value="${ch.includes(D)?'':D}" aria-label="Otro número de días"></div>
+      <small class="hint">Los botones de abajo y los códigos nuevos usan <b>${dTxt(D)}</b>.</small>
+      <form class="chips" id="trF" style="margin-top:12px"><span>Prueba gratis al instalar:</span><input id="trD" type="number" min="0" max="365" inputmode="numeric" value="${d.trial_days??30}" aria-label="Días de prueba gratis"><span>días</span><button class="sm no" type="submit">Guardar</button></form>
+      <small class="hint">Pon 0 para no dar prueba gratis.</small></div>
+    <h2>Solicitudes${pend.length?' ('+pend.length+')':''}</h2>
+    <div class="acc">${pend.length?pend.map(x=>row(x,bt(x.device,'approved',(x.exp&&x.via!=='prueba'?'✓ Renovar ':'✓ Aprobar ')+dTxt(D),'',D)+bt(x.device,'approved','∞ Libre','lib',0)+(x.status==='pending'?bt(x.device,'rejected','✕','no'):''))).join(''):'<div class="pr"><small>No hay solicitudes nuevas.</small></div>'}</div>
     <h2>Invitar con código</h2>
     <form class="inv" id="invF"><input id="invNote" maxlength="40" placeholder="Para quién (ej. Carlos)" aria-label="Para quién"><button type="submit">Crear código</button></form>
-    ${lastCode?`<div class="code">${esc(lastCode)}</div><p class="sub">Mándaselo junto con el enlace del APK. Sirve para un solo teléfono y activa el acceso completo por 30 días.</p>`:''}
-    ${unused.length?'<div class="acc">'+unused.map(i=>`<div class="pr"><div><b style="font-family:ui-monospace,monospace;letter-spacing:.1em">${esc(i.code)}</b><small>${esc(i.note||'Sin nota')} · sin usar</small></div><div class="bt"><button class="sm no" data-del="${esc(i.code)}">Borrar</button></div></div>`).join('')+'</div>':''}
+    ${lastCode?`<div class="code">${esc(lastCode)}</div><p class="sub">Mándaselo junto con el enlace del APK. Sirve para un solo teléfono y activa el acceso completo por ${dTxt(D)}.</p>`:''}
+    ${unused.length?'<div class="acc">'+unused.map(i=>`<div class="pr"><div><b style="font-family:ui-monospace,monospace;letter-spacing:.1em">${esc(i.code)}</b><small>${esc(i.note||'Sin nota')} · ${i.days?dTxt(i.days):'libre'} · sin usar</small></div><div class="bt"><button class="sm no" data-del="${esc(i.code)}">Borrar</button></div></div>`).join('')+'</div>':''}
     <h2>Con acceso completo (${ok.length})</h2>
-    <div class="acc">${ok.length?ok.map(x=>row(x,(x.exp?bt(x.device,'approved','+30 días')+bt(x.device,'approved','∞ Libre','lib',0):bt(x.device,'approved','Pasar a 30 días','no',30))+bt(x.device,'revoked','Quitar','no'))).join(''):'<div class="pr"><small>Nadie todavía.</small></div>'}</div>
-    ${exp.length?'<h2>Se les venció ('+exp.length+')</h2><div class="acc">'+exp.map(x=>row(x,bt(x.device,'approved','Renovar 30 días')+bt(x.device,'approved','∞ Libre','lib',0))).join('')+'</div>':''}
-    ${off.length?'<h2>Sin acceso</h2><div class="acc">'+off.map(x=>row(x,bt(x.device,'approved','Dar 30 días')+bt(x.device,'approved','∞ Libre','lib',0))).join('')+'</div>':''}
-    <p class="sub" style="margin-top:10px"><b>prueba</b> = sus 30 días gratis al instalar. <b>∞ Libre</b> = acceso completo sin vencimiento. <b>+30 días</b> suma un mes a lo que le queda. Sin acceso completo, la app sigue funcionando con MP3 y radio.</p>`;
+    <div class="acc">${ok.length?ok.map(x=>row(x,(x.exp?bt(x.device,'approved','+'+dTxt(D),'',D)+bt(x.device,'approved','∞ Libre','lib',0):bt(x.device,'approved','Pasar a '+dTxt(D),'no pasar',D))+bt(x.device,'revoked','Quitar','no'))).join(''):'<div class="pr"><small>Nadie todavía.</small></div>'}</div>
+    ${exp.length?'<h2>Se les venció ('+exp.length+')</h2><div class="acc">'+exp.map(x=>row(x,bt(x.device,'approved','Renovar '+dTxt(D),'',D)+bt(x.device,'approved','∞ Libre','lib',0))).join('')+'</div>':''}
+    ${off.length?'<h2>Sin acceso</h2><div class="acc">'+off.map(x=>row(x,bt(x.device,'approved','Dar '+dTxt(D),'',D)+bt(x.device,'approved','∞ Libre','lib',0))).join('')+'</div>':''}
+    <p class="sub" style="margin-top:10px"><b>prueba</b> = sus días gratis al instalar. <b>∞ Libre</b> = acceso completo sin vencimiento. <b>+días</b> suma a lo que le queda. Sin acceso completo, la app sigue funcionando con MP3 y radio.</p>`;
 }
+$('accOut').addEventListener('change',e=>{if(e.target.id==='dOther'){const n=Math.round(+e.target.value);if(n>=1&&n<=3650){D=n;try{localStorage.setItem('st-days',D)}catch(x){}paintAcc()}}});
 $('accOut').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.dev){if((b.dataset.st==='revoked'||b.textContent==='Pasar a 30 días')&&!confirmTwice(b))return;b.disabled=true;try{const r=await rpc('admin_set',{p_pin:PIN,p_device:b.dataset.dev,p_status:b.dataset.st,p_days:+b.dataset.days});if(r!=='ok')throw new Error(r)}catch(err){$('msg').textContent=err.message}loadAcc()}
+  if(b.dataset.dev){if((b.dataset.st==='revoked'||b.classList.contains('pasar'))&&!confirmTwice(b))return;b.disabled=true;try{const r=await rpc('admin_set',{p_pin:PIN,p_device:b.dataset.dev,p_status:b.dataset.st,p_days:+b.dataset.days});if(r!=='ok')throw new Error(r)}catch(err){$('msg').textContent=err.message}loadAcc()}
   if(b.dataset.ren){const box=b.closest('b');box.outerHTML=`<form class="renF" data-dev="${esc(b.dataset.ren)}"><input maxlength="40" value="${esc(b.dataset.name)}" aria-label="Nombre"><button class="sm" type="submit">Guardar</button></form>`;const i=$('accOut').querySelector('.renF input');i.focus();i.select();return}
+  if(b.dataset.setd){D=+b.dataset.setd;try{localStorage.setItem('st-days',D)}catch(e){}paintAcc();return}
   if(b.dataset.del){b.disabled=true;try{await rpc('admin_invite_delete',{p_pin:PIN,p_code:b.dataset.del})}catch(err){}loadAcc()}
 });
 function confirmTwice(b){if(b.dataset.sure==='1')return true;b.dataset.sure='1';b.textContent='Toca otra vez';return false}
 $('accOut').addEventListener('submit',async e=>{e.preventDefault();
   if(e.target.classList.contains('renF')){const n=e.target.querySelector('input').value.trim();if(!n)return;try{const r=await rpc('admin_rename',{p_pin:PIN,p_device:e.target.dataset.dev,p_name:n});if(r!=='ok')throw new Error(r)}catch(err){$('msg').textContent=err.message}loadAcc();return}
+  if(e.target.id==='trF'){try{const r=await rpc('admin_settings',{p_pin:PIN,p_trial_days:+$('trD').value||0});if(r!=='ok')throw new Error(r);$('msg').textContent='Prueba gratis guardada'}catch(err){$('msg').textContent=err.message}loadAcc();return}
   if(e.target.id!=='invF')return;
-  try{const c=await rpc('admin_invite',{p_pin:PIN,p_note:$('invNote').value.trim()});if(!c)throw new Error('PIN incorrecto');lastCode=c}catch(err){$('msg').textContent=err.message}loadAcc()});
+  try{const c=await rpc('admin_invite',{p_pin:PIN,p_note:$('invNote').value.trim(),p_days:D});if(!c)throw new Error('PIN incorrecto');lastCode=c}catch(err){$('msg').textContent=err.message}loadAcc()});
 $('f').addEventListener('submit',e=>{e.preventDefault();load()});
 if(saved)load();
 }

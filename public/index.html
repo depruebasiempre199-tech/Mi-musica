@@ -458,7 +458,7 @@ let acc=ls.get('mm-acc',null);
 const ytAllowed=()=>!!acc&&acc.s==='approved'&&(!acc.exp||Date.parse(acc.exp)>Date.now());
 const isTrial=()=>!!acc&&acc.via==='prueba';
 const ytDays=()=>acc&&acc.exp?Math.ceil((Date.parse(acc.exp)-Date.now())/864e5):null;
-const lockLi=()=>{const s=acc?acc.s:'none';return `<li class="empty"><b>🔒 La música en línea es por invitación</b>${s==='pending'?'Tu solicitud ya fue enviada. Se activa sola en cuanto te aprueben.':s==='approved'||s==='expired'?(isTrial()?'Tu prueba gratis de 30 días terminó. Pide acceso para seguir.':'Tu mes de acceso terminó. Pide renovación o un código nuevo.'):'Necesitas un código para activarlo.'} Tus MP3 y la radio funcionan normal.<br><button class="lockB" type="button" data-gate>${s==='pending'?'Ver mi solicitud':'Activar acceso'}</button></li>`};
+const lockLi=()=>{const s=acc?acc.s:'none';return `<li class="empty"><b>🔒 La música en línea es por invitación</b>${s==='pending'?'Tu solicitud ya fue enviada. Se activa sola en cuanto te aprueben.':s==='approved'||s==='expired'?(isTrial()?'Tu prueba gratis terminó. Pide acceso para seguir.':'Tu acceso completo terminó. Pide renovación o un código nuevo.'):'Necesitas un código para activarlo.'} Tus MP3 y la radio funcionan normal.<br><button class="lockB" type="button" data-gate>${s==='pending'?'Ver mi solicitud':'Activar acceso'}</button></li>`};
 if(NATIVE){const y=document.getElementById('ytSec');if(y)y.hidden=true}
 const npNorm=i=>({id:'y'+i.id,yt:i.id,src:'youtube',title:i.title||'',artist:i.artist||'',image:i.image||'',duration:i.duration||0,dl:true,lyrics:''});
 let favs=ls.get('mm-favs',[]);
@@ -1654,7 +1654,7 @@ function gateRender(){
     else{w.hidden=true;$('gReq').hidden=true}
   }
   else if(st==='pending'){$('gReq').hidden=true;w.textContent='⏳ Tu solicitud fue enviada. Se activa sola en cuanto te aprueben.';$('gSub').textContent='Mientras, tus MP3 y la radio funcionan normal.'}
-  else if(st==='expired'){ren();w.textContent=isTrial()?'Tu prueba gratis de 30 días terminó.':'Tu mes de acceso completo terminó.';$('gSub').textContent=isTrial()?'¿Te gustó? Pide acceso o escribe un código.':'Pide renovación o escribe un código nuevo.'}
+  else if(st==='expired'){ren();w.textContent=isTrial()?'Tu prueba gratis terminó.':'Tu acceso completo terminó.';$('gSub').textContent=isTrial()?'¿Te gustó? Pide acceso o escribe un código.':'Pide renovación o escribe un código nuevo.'}
   else if(st==='rejected'||st==='revoked'){w.textContent=st==='revoked'?'Tu acceso completo fue retirado.':'Tu solicitud no fue aprobada.';$('gSub').textContent='Puedes volver a pedirlo o usar un código.'}
   else{w.hidden=true;$('gSub').textContent='La música en línea de OmegaSound es por invitación. Tus MP3 y la radio funcionan sin código.'}
   if(acc&&acc.name&&!$('gName').value)$('gName').value=acc.name;
@@ -1686,7 +1686,7 @@ function setAcc(j,name,phone){
 }
 async function accCheck(){try{
   const mo=await getModel();let j=await sb('access_check',{p_device:devId(),p_model:mo});
-  if(j&&j.s==='none'&&devHw){const t=await sb('access_trial',{p_device:devId(),p_hw:devHw,p_model:mo});if(t&&t.s==='approved'){j=t;ls.set('mm-gate-seen',1);setTimeout(()=>toast('🎁 Tienes 30 días de acceso completo gratis'),3200)}}
+  if(j&&j.s==='none'&&devHw){const t=await sb('access_trial',{p_device:devId(),p_hw:devHw,p_model:mo});if(t&&t.s==='approved'){j=t;ls.set('mm-gate-seen',1);setTimeout(()=>{const n=ytDays();toast('🎁 Tienes '+(n==null?'':n+(n===1?' día':' días')+' de ')+'acceso completo gratis')},3200)}}
   setAcc(j)}catch(e){}}
 function expWarn(){const d=ytDays();if(!ytAllowed()||d==null||d>3||acc.renew)return;const k=new Date().toDateString();if(ls.get('mm-expw','')===k)return;ls.set('mm-expw',k);
   toastAct('Te quedan '+d+(d===1?' día':' días')+(isTrial()?' de tu prueba gratis':' de acceso completo'),isTrial()?'Pedir acceso':'Renovar',gateOpen)}

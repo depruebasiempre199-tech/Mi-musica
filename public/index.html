@@ -1693,8 +1693,8 @@ $('gReq').addEventListener('submit',async e=>{e.preventDefault();const n=$('gNam
 $('gCode').addEventListener('submit',async e=>{e.preventDefault();const c=$('gCodeIn').value.trim();if(c.length<6){$('gMsg').textContent='Escribe el código completo';return}
   $('gMsg').textContent='Revisando…';try{setAcc(await sb('access_redeem',{p_device:devId(),p_code:c,p_model:await getModel()}));$('gCodeIn').value='';if(ytAllowed()&&acc.exp)toast('Acceso completo hasta el '+fmtD(acc.exp))}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)accCheck()});
-accCheck().then(expWarn);
-setTimeout(()=>{if((!acc||acc.s==='none')&&!ls.get('mm-gate-seen',0))gateOpen();else accAfter()},2600);
+const accP=accCheck();accP.then(expWarn);
+setTimeout(async()=>{await accP;if((!acc||acc.s==='none')&&!ls.get('mm-gate-seen',0))gateOpen();else accAfter()},2600);
 setTimeout(()=>{if(bk)bkSave(false)},9000);
 if('serviceWorker' in navigator&&!NATIVE){
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});setInterval(()=>r.update().catch(()=>{}),30*60*1000)}).catch(()=>{});

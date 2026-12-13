@@ -159,7 +159,37 @@ h2.sec{font:700 20px/1.2 Inter,system-ui,sans-serif;margin:16px 2px 8px}
 .ib{width:40px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
 .ib.on{color:var(--red)}
 .ib.fv{color:var(--ink)}
-.ib.fv.on{color:var(--red)}
+.ib.fv.on{color:var(--pink)}
+.hcard{margin:12px 0 4px;border-radius:24px;padding:22px 20px 20px;background:linear-gradient(135deg,rgba(139,92,246,.42),rgba(236,72,153,.30)),var(--card);border:1px solid var(--line);position:relative;overflow:hidden}
+.hcard::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(236,72,153,.45),transparent 70%)}
+.hcard>*{position:relative;z-index:1}
+.hk{font-size:14px;color:var(--mute);font-weight:600}
+.hcard h2{font:800 clamp(26px,8vw,34px)/1.05 Inter,system-ui,sans-serif;margin:6px 0 8px;letter-spacing:-.02em}
+.hcard p{margin:0 0 16px;color:var(--mute);font-size:15px;max-width:42ch}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.hb1{height:46px;padding:0 20px;border-radius:23px;background:var(--ink);color:var(--bg);font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.hb2{height:46px;padding:0 18px;border-radius:23px;border:1px solid var(--line);background:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.06));font-weight:600}
+.shead{display:flex;align-items:baseline;justify-content:space-between;margin:20px 2px 10px}
+.shead h2{font:800 20px/1.2 Inter,system-ui,sans-serif;margin:0}
+.shead button{font-size:14px;color:var(--mute);font-weight:600;min-height:36px}
+.hrow{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;list-style:none;padding:0 0 6px;margin:0;scrollbar-width:none}
+.hrow .card{flex:0 0 140px;scroll-snap-align:start}
+.cards{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:640px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cards .empty{grid-column:1/-1;background:var(--card);border-radius:18px;border:1px solid var(--line)}
+.row.card{display:block;padding:0;border:1px solid var(--line);background:var(--card);border-radius:16px;overflow:hidden}
+.row.card.cur{border-color:var(--red);background:var(--tint)}
+.cimg{display:block;width:100%;aspect-ratio:1;background:var(--grad) center/cover;position:relative;color:rgba(255,255,255,.85);font-size:34px}
+.cplay{position:absolute;right:8px;bottom:8px;width:40px;height:40px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.cbody{padding:8px 2px 4px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.cbody .pl{min-height:0;padding:0}
+.cbody .n{font-size:14px}
+.cbody .r{font-size:12px;color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cact{display:flex}.cact .ib{width:34px;height:40px}
+.gGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.gGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.gt{height:86px;border-radius:16px;padding:12px 14px;text-align:left;color:#fff;font-weight:800;font-size:17px;position:relative;overflow:hidden;display:flex;align-items:flex-end;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.gt i{position:absolute;right:-4px;top:-2px;font-style:normal;font-size:46px;transform:rotate(14deg);opacity:.95}
 .empty{padding:34px 20px;text-align:center;color:var(--mute)}
 .empty b{display:block;color:var(--ink);font:700 19px Inter,system-ui,sans-serif;margin-bottom:6px}
 .more{display:block;margin:12px auto}
@@ -170,10 +200,17 @@ h2.sec{font:700 20px/1.2 Inter,system-ui,sans-serif;margin:16px 2px 8px}
 </style>
 <div class="wrap" id="main">
   <div id="vHome">
-    <div class="chips" id="srcChips"></div>
-    <div class="chips" id="genres"></div>
-    <h2 class="sec" id="homeTitle">Lo más visto</h2>
-    <ul class="list" id="homeList"></ul>
+    <section class="hcard"><div class="hk" id="hHi">¡Hola!</div><h2>Descubre nueva música</h2>
+      <p>Lo más escuchado en Guatemala, tus favoritas y tus géneros, todo en un lugar.</p>
+      <div class="hbtns"><button class="hb1" id="hPlay"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Reproducir ahora</button><button class="hb2" id="hMix">🔀 Mi mezcla</button></div></section>
+    <div id="hRecent"></div>
+    <div id="hFavs"></div>
+    <div class="shead"><h2>Géneros</h2></div>
+    <div class="gGrid" id="gGrid"></div>
+    <div class="chips" id="srcChips" hidden></div>
+    <div class="chips" id="genres" hidden></div>
+    <div class="shead"><h2 id="homeTitle">Lo más visto</h2></div>
+    <ul class="cards" id="homeList"></ul>
     <button class="pill more" id="homeMore" hidden>Cargar más</button>
   </div>
   <div id="vSearch" hidden>
@@ -406,7 +443,7 @@ let locals=[],fileIds=new Set();
 let shuffle=ls.get('mm-shuf',false),repeat=ls.get('mm-rep',0);
 let queue=[],qi=-1,now=null,objUrl=null;
 let homeSrc='youtube',genre='',homeOff=0,libTab='favs',openPl=null;
-const lists={home:[],search:[],radio:[],lib:[]};
+const lists={home:[],search:[],radio:[],lib:[],recent:[],favh:[]};
 const savePls=()=>{ls.set('mm-pls',pls);if(typeof bkSoon==='function')bkSoon()};
 
 /* ---------- Base de datos local ---------- */
@@ -477,9 +514,35 @@ function rows(arr,list){
     <button class="ib fv${isFav(t.id)?' on':''}" data-act="fav" aria-label="Favorita">${heart(isFav(t.id))}</button>
     <button class="ib" data-act="menu" aria-label="Más opciones">${dots}</button></li>`}).join('');
 }
+function cards(arr,list){
+  return arr.map((t,i)=>{const cur=now&&now.id===t.id,on=cur&&playing();
+    return `<li class="row card${cur?' cur':''}" data-list="${list}" data-i="${i}">
+    <button class="cimg" data-act="play" aria-label="Reproducir ${esc(t.title)}" style="background-image:${esc(cssUrl(t.image))}">${t.image?'':(t.live?'📻':'♪')}<span class="cplay">${on?'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>':'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>'}</span></button>
+    <div class="cbody"><button class="pl" data-act="play"><span class="n">${esc(t.title)}</span><span class="r">${esc(t.artist||'')}</span></button>
+    <div class="cact"><button class="ib fv${isFav(t.id)?' on':''}" data-act="fav" aria-label="Favorita">${heart(isFav(t.id))}</button><button class="ib" data-act="menu" aria-label="Más opciones">${dots}</button></div></div></li>`}).join('');
+}
+const GENRES=[['Reguetón','reggaeton exitos','🔥','#f97316','#ec4899'],['Cumbia','cumbia exitos','🎺','#14b8a6','#3b82f6'],['Salsa','salsa clasica exitos','💃','#ef4444','#f59e0b'],['Bachata','bachata exitos','🌹','#db2777','#7c3aed'],['Banda','banda regional mexicana','🤠','#b45309','#dc2626'],['Rock en español','rock en español clasicos','🎸','#334155','#8b5cf6'],['Pop latino','pop latino exitos','🎤','#8b5cf6','#06b6d4'],['Baladas','baladas romanticas','💜','#a855f7','#ec4899'],['Marimba','marimba de guatemala','🇬🇹','#0ea5e9','#22c55e'],['Cristiana','musica cristiana','🙏','#0891b2','#6366f1'],['Electrónica','musica electronica','⚡','#6366f1','#0ea5e9'],['Hip hop','hip hop en español','🎧','#1f2937','#f43f5e']];
+function paintHome(){
+  const h=new Date().getHours(),sal=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
+  $('hHi').textContent=(prof&&prof.name?sal+', '+prof.name:sal)+' 👋';
+  lists.recent=hist.filter(t=>!t.live).slice(0,12);lists.favh=favs.slice(0,12);
+  $('hRecent').innerHTML=lists.recent.length?`<div class="shead"><h2>Escuchado recientemente</h2></div><ul class="hrow">${cards(lists.recent,'recent')}</ul>`:'';
+  $('hFavs').innerHTML=lists.favh.length?`<div class="shead"><h2>Tus favoritas</h2><button data-go="favs">Ver todo</button></div><ul class="hrow">${cards(lists.favh,'favh')}</ul>`:'';
+  if(!$('gGrid').childElementCount)$('gGrid').innerHTML=GENRES.map(([n,q,e,c1,c2],i)=>`<button class="gt" data-gi="${i}" style="background:linear-gradient(135deg,${c1},${c2})">${esc(n)}<i aria-hidden="true">${e}</i></button>`).join('');
+}
+$('gGrid').addEventListener('click',e=>{const b=e.target.closest('[data-gi]');if(!b)return;const g=GENRES[+b.dataset.gi];goTab('search');$('q').value=g[1];$('sForm').requestSubmit();toast('Buscando '+g[0]+'…')});
+$('hFavs').addEventListener('click',e=>{if(e.target.closest('[data-go]'))goFavs()});
+$('hPlay').addEventListener('click',()=>{const a=lists.home.length?lists.home:lists.favh.length?favs:hist;if(!a.length){toast('Busca una canción o elige un género para empezar');return}setQueue(a,0);playAt(qi)});
+$('hMix').addEventListener('click',()=>{
+  const m=new Map();[...favs,...Object.values(plays).sort((a,b)=>b.n-a.n).slice(0,40).map(x=>x.t),...hist].forEach(t=>t&&!t.live&&!m.has(t.id)&&m.set(t.id,t));
+  const arr=[...m.values()];if(arr.length<3){toast('Escucha y guarda algunas favoritas para armar tu mezcla');return}
+  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
+  setQueue(arr,0);playAt(qi);toast('🔀 Tu mezcla: '+arr.length+' canciones');
+});
 const emptyLi=(b,t)=>`<li class="empty"><b>${b}</b>${t}</li>`;
 function paint(){
-  if(lists.home.length)$('homeList').innerHTML=rows(lists.home,'home');
+  if(lists.home.length)$('homeList').innerHTML=cards(lists.home,'home');
+  paintHome();
   if(lists.search.length)$('sList').innerHTML=rows(lists.search,'search');
   if(lists.radio.length)$('rList').innerHTML=rows(lists.radio,'radio');
   paintLib();updNow();
@@ -547,7 +610,7 @@ async function loadHome(more){
     else if(homeSrc==='audius'){const p={time:'week'};if(genre)p.genre=genre;r=await audius('/tracks/trending',p);r=r.slice(homeOff,homeOff+30)}
     else{const p={offset:String(homeOff)};if(genre){p.tags=genre;p.boost='popularity_week'}else p.order='popularity_week';r=await jamendo(p)}
     lists.home=more?lists.home.concat(r):r;homeOff+=30;
-    $('homeList').innerHTML=lists.home.length?rows(lists.home,'home'):emptyLi('Sin canciones','Prueba otro género.');
+    $('homeList').innerHTML=lists.home.length?cards(lists.home,'home'):emptyLi('Sin canciones','Prueba otro género.');
     $('homeMore').hidden=r.length<30;
   }catch(e){
     $('homeMore').hidden=true;

@@ -101,6 +101,7 @@ public class OmegaPlugin extends Plugin {
         if (m != null && mo != null && !mo.toLowerCase().startsWith(m.toLowerCase())) mo = m.substring(0, 1).toUpperCase() + m.substring(1) + " " + mo;
         r.put("model", mo == null ? "" : mo);
         r.put("android", android.os.Build.VERSION.RELEASE);
+        try { r.put("hw", android.provider.Settings.Secure.getString(getContext().getContentResolver(), android.provider.Settings.Secure.ANDROID_ID)); } catch (Exception e) { r.put("hw", ""); }
         call.resolve(r);
     }
 

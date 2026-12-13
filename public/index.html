@@ -1683,7 +1683,7 @@ function setAcc(j,name,phone){
   if(!$('gate').hidden)gateRender();
   clearInterval(gPoll);gPoll=acc.s==='pending'||acc.renew?setInterval(accCheck,20000):null;
 }
-async function accCheck(){try{setAcc(await sb('access_check',{p_device:devId()}))}catch(e){}}
+async function accCheck(){try{setAcc(await sb('access_check',{p_device:devId(),p_model:await getModel()}))}catch(e){}}
 function expWarn(){const d=ytDays();if(!ytAllowed()||d==null||d>3||acc.renew)return;const k=new Date().toDateString();if(ls.get('mm-expw','')===k)return;ls.set('mm-expw',k);
   toastAct('Te quedan '+d+(d===1?' día':' días')+' de acceso completo','Renovar',gateOpen)}
 function accAfter(){if(!prof&&!ls.get('mm-prof-skip',0))profEditor(true);else bkNudge()}

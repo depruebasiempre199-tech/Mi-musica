@@ -30,10 +30,11 @@ android {
     signingConfigs {
         release {
             // Llave solo para instalar OmegaSound en tus propios telefonos (permite actualizar sin borrar la app)
+            // La llave llega desde los secretos de GitHub (OMEGA_KEYSTORE y OMEGA_KEY_PASS); no vive en el repo
             storeFile file('omegasound.keystore')
-            storePassword 'omegasound'
+            storePassword System.getenv('OMEGA_KEY_PASS') ?: ''
             keyAlias 'omegasound'
-            keyPassword 'omegasound'
+            keyPassword System.getenv('OMEGA_KEY_PASS') ?: ''
         }
     }
     buildTypes {

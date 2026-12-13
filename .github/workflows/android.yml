@@ -39,8 +39,17 @@ jobs:
         run: |
           { npm ci && npx cap sync android; } 2>&1 | tee ../prep.log
 
+      - name: Poner la llave de firma
+        env:
+          OMEGA_KEYSTORE: ${{ secrets.OMEGA_KEYSTORE }}
+        run: |
+          if [ -z "$OMEGA_KEYSTORE" ]; then echo "Falta el secreto OMEGA_KEYSTORE" > app-android/android/build.log; exit 1; fi
+          echo "$OMEGA_KEYSTORE" | base64 -d > app-android/android/app/omegasound.keystore
+
       - name: Compilar el APK
         working-directory: app-android/android
+        env:
+          OMEGA_KEY_PASS: ${{ secrets.OMEGA_KEY_PASS }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
@@ -49,6 +58,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          rm -f app-android/android/app/omegasound.keystore
           cp app-android/android/app/build/outputs/apk/release/app-release.apk OmegaSound.apk
           gh release delete apk --yes --cleanup-tag || true
           gh release create apk OmegaSound.apk --target "${{ github.sha }}" \

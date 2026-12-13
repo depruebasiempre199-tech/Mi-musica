@@ -28,14 +28,15 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid va
 </style>
 </head>
 <body>
-<div class="gate" id="gate" role="dialog" aria-modal="true" aria-label="Acceso" hidden><div class="gIn">
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-label="Activar YouTube" hidden><div class="gIn">
   <img src="icon-192.png" alt="">
-  <h2>OmegaSound es por invitación</h2>
-  <p id="gSub">Pide acceso o escribe tu código de invitación.</p>
+  <h2>Activa YouTube</h2>
+  <p id="gSub"></p>
   <div class="gWait" id="gWait" hidden></div>
-  <form class="gBox" id="gReq"><b>Pedir acceso</b><input class="inp" id="gName" maxlength="40" placeholder="Tu nombre (ej. Carlos de Portales)" aria-label="Tu nombre"><button class="btn" type="submit">Pedir acceso</button></form>
+  <form class="gBox" id="gReq"><b id="gReqT">Pedir acceso</b><input class="inp" id="gName" maxlength="40" placeholder="Tu nombre (ej. Carlos de Portales)" aria-label="Tu nombre"><button class="btn" type="submit" id="gReqB">Pedir acceso</button></form>
   <form class="gBox" id="gCode"><b>Tengo un código</b><input class="inp" id="gCodeIn" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="Código de invitación" aria-label="Código de invitación" style="font-family:ui-monospace,monospace;letter-spacing:.08em"><button class="btn" type="submit">Entrar</button></form>
   <p class="gMsg" id="gMsg" role="status"></p>
+  <button class="gSkip" id="gClose" type="button">Seguir con MP3 y radio</button>
 </div></div>
 <div id="intro" aria-hidden="true"><div class="ib"><img src="icon-512.png" alt=""></div><b>OmegaSound</b></div>
 
@@ -67,6 +68,8 @@ h1 span{overflow:hidden;text-overflow:ellipsis}
 .gBox b{display:block;margin-bottom:8px}
 .gBox .inp{width:100%;margin-bottom:10px}
 .gBox .btn{width:100%;justify-content:center}
+.gSkip{margin:10px auto 0;display:block;min-height:44px;padding:0 18px;border-radius:12px;background:none;border:1px solid var(--line);color:var(--ink);font:600 15px Inter,system-ui,sans-serif}
+.lockB{margin-top:12px;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--grad);color:#fff;font:700 15px Inter,system-ui,sans-serif}
 .gMsg{min-height:20px;font-size:14px;color:var(--pink);margin:4px 0 0}
 .gWait{font-size:15px;color:var(--ink);background:var(--tint);border-radius:14px;padding:14px;margin-bottom:12px}
 .logo{width:38px;height:38px;border-radius:10px;flex:none;box-shadow:0 4px 14px rgba(110,60,240,.35);transition:transform .08s linear;will-change:transform}
@@ -449,6 +452,11 @@ let ytkey=ls.get('mm-ytkey','');
 const NATIVE=(()=>{try{return !!window.Capacitor?.isNativePlatform?.()}catch(e){return false}})();
 const OM=NATIVE?(()=>{try{return (window.capacitorExports?.registerPlugin||window.Capacitor.registerPlugin)('Omega')}catch(e){return window.Capacitor?.Plugins?.Omega||null}})():null;
 const ytOn=()=>!!(ytkey||OM);
+/* YouTube solo con acceso (código o aprobación, 30 días) */
+let acc=ls.get('mm-acc',null);
+const ytAllowed=()=>!!acc&&acc.s==='approved'&&(!acc.exp||Date.parse(acc.exp)>Date.now());
+const ytDays=()=>acc&&acc.exp?Math.ceil((Date.parse(acc.exp)-Date.now())/864e5):null;
+const lockLi=()=>{const s=acc?acc.s:'none';return `<li class="empty"><b>🔒 YouTube es por invitación</b>${s==='pending'?'Tu solicitud ya fue enviada. YouTube se activa solo en cuanto te aprueben.':s==='approved'||s==='expired'?'Tu mes de YouTube terminó. Pide renovación o un código nuevo.':'Necesitas un código para activarlo.'} Tus MP3 y la radio funcionan normal.<br><button class="lockB" type="button" data-gate>${s==='pending'?'Ver mi solicitud':'Activar YouTube'}</button></li>`};
 if(NATIVE){const y=document.getElementById('ytSec');if(y)y.hidden=true}
 const npNorm=i=>({id:'y'+i.id,yt:i.id,src:'youtube',title:i.title||'',artist:i.artist||'',image:i.image||'',duration:i.duration||0,dl:true,lyrics:''});
 let favs=ls.get('mm-favs',[]);
@@ -623,6 +631,7 @@ function paintChips(){
 }
 async function loadHome(more){
   if(!more){homeOff=0;$('homeList').innerHTML=emptyLi('Cargando…','')}
+  if(!ytAllowed()){$('homeMore').hidden=true;$('homeList').innerHTML=lockLi();return}
   if(!ytOn()){$('homeMore').hidden=true;$('homeList').innerHTML=emptyLi('Falta conectar YouTube','Toca el engranaje de arriba y pega la clave de YouTube.');return}
   try{
     let r;
@@ -644,6 +653,7 @@ $('homeMore').addEventListener('click',()=>loadHome(true));
 /* ---------- Buscar ---------- */
 $('sForm').addEventListener('submit',async e=>{
   e.preventDefault();const q=$('q').value.trim();if(!q)return;
+  if(!ytAllowed()){$('sList').innerHTML=lockLi();return}
   $('sList').innerHTML=emptyLi('Buscando…','');
   const [y]=await Promise.allSettled([ytOn()?ytSearch(q):Promise.resolve([])]);const a=y;
   const mix=y.status==='fulfilled'?y.value:[];
@@ -963,7 +973,9 @@ function setQueue(arr,start){
   if(shuffle&&!queue[start]?.live){const first=queue.splice(start,1)[0];for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}queue.unshift(first);qi=0}
 }
 async function playAt(i){
-  const t=queue[i];if(!t)return;qi=i;now=t;eqFallback=false;
+  const t=queue[i];if(!t)return;
+  if(t.src==='youtube'&&!ytAllowed()){toast('🔒 Las canciones de YouTube necesitan tu código');gateOpen();return}
+  qi=i;now=t;eqFallback=false;
   $('seek').value=0;$('cur').textContent='0:00';$('tot').textContent=fmt(t.duration||0);
   if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}
   if(t.src==='youtube'&&!NATIVE){
@@ -1626,41 +1638,50 @@ setShuf();setRep();paintChips();updTools();
   paint();loadHome();
 })();
 paintMe();trackListen();
-/* ---------- Acceso por invitación ---------- */
-let acc=ls.get('mm-acc',null),gPoll=null;
-const accOk=()=>acc&&acc.s==='approved';
-function gateShow(state){
-  const g=$('gate');
-  if(state==='approved'){g.hidden=true;clearInterval(gPoll);gPoll=null;return}
-  g.hidden=false;try{P.pause()}catch(e){}
-  $('gMsg').textContent='';
-  const w=$('gWait');
-  if(state==='pending'){w.hidden=false;w.textContent='⏳ Tu solicitud fue enviada. En cuanto te aprueben, la app se abre sola aquí.';$('gReq').hidden=true;$('gSub').textContent='Solo falta que te aprueben.'}
-  else if(state==='rejected'||state==='revoked'){w.hidden=false;w.textContent=state==='revoked'?'Tu acceso fue retirado.':'Tu solicitud no fue aprobada.';$('gReq').hidden=false;$('gSub').textContent='Puedes volver a pedir acceso o usar un código.'}
-  else if(state==='offline'){w.hidden=false;w.textContent='📶 Necesitas internet para revisar tu acceso.';$('gReq').hidden=false}
-  else{w.hidden=true;$('gReq').hidden=false}
-  if(!gPoll&&state==='pending')gPoll=setInterval(()=>accCheck(true),15000);
-}
-async function accCheck(quiet){
-  try{
-    const st=await sb('access_check',{p_device:devId()});
-    acc={s:st,t:Date.now()};ls.set('mm-acc',acc);
-    if(st==='approved'){if(!$('gate').hidden){gateShow('approved');toast('¡Bienvenido a OmegaSound! 🎶');accAfter()}else gateShow('approved')}
-    else gateShow(st);
-  }catch(e){
-    if(accOk()&&Date.now()-acc.t<14*864e5)return;   // aprobado hace poco: deja usarla sin internet
-    if(!quiet||$('gate').hidden)gateShow('offline');
+/* ---------- Acceso a YouTube por invitación ---------- */
+let gPoll=null;
+const fmtD=t=>new Date(t).toLocaleDateString('es-GT',{day:'numeric',month:'long'});
+function gateRender(){
+  const s=acc?acc.s:'none',ok=ytAllowed(),d=ytDays(),w=$('gWait');
+  const st=ok?'ok':(s==='approved'?'expired':s);
+  $('gMsg').textContent='';w.hidden=false;$('gReq').hidden=false;$('gReqT').textContent='Pedir acceso';$('gReqB').textContent='Pedir acceso';
+  const ren=()=>{$('gReqT').textContent='Pedir renovación';$('gReqB').textContent='Pedir renovación'};
+  if(st==='ok'){
+    $('gSub').textContent=d==null?'Tienes YouTube sin vencimiento.':'Tienes YouTube hasta el '+fmtD(acc.exp)+'.';
+    if(d!=null&&d<=3){ren();if(acc.renew){$('gReq').hidden=true;w.textContent='⏳ Ya pediste la renovación. Te quedan '+d+(d===1?' día':' días')+'.'}else w.textContent='Te quedan '+d+(d===1?' día':' días')+' de YouTube.'}
+    else{w.hidden=true;$('gReq').hidden=true}
   }
+  else if(st==='pending'){$('gReq').hidden=true;w.textContent='⏳ Tu solicitud fue enviada. YouTube se activa solo en cuanto te aprueben.';$('gSub').textContent='Mientras, tus MP3 y la radio funcionan normal.'}
+  else if(st==='expired'){ren();w.textContent='Tu mes de YouTube terminó.';$('gSub').textContent='Pide renovación o escribe un código nuevo.'}
+  else if(st==='rejected'||st==='revoked'){w.textContent=st==='revoked'?'Tu acceso a YouTube fue retirado.':'Tu solicitud no fue aprobada.';$('gSub').textContent='Puedes volver a pedirlo o usar un código.'}
+  else{w.hidden=true;$('gSub').textContent='YouTube en OmegaSound es por invitación. Tus MP3 y la radio funcionan sin código.'}
+  if(acc&&acc.name&&!$('gName').value)$('gName').value=acc.name;
 }
+function gateOpen(){gateRender();if($('gate').hidden){$('gate').hidden=false;navPush('gate')}}
+function gateClose(fromPop){if($('gate').hidden)return;$('gate').hidden=true;if(!fromPop)navBack('gate');ls.set('mm-gate-seen',1)}
+window.addEventListener('popstate',()=>{if(!$('gate').hidden&&!navStack.includes('gate'))gateClose(true)});
+$('gClose').addEventListener('click',()=>gateClose());
+document.addEventListener('click',e=>{if(e.target.closest('[data-gate]'))gateOpen()});
+function setAcc(j,name){
+  if(!j||typeof j!=='object'||!j.s)return;
+  const was=ytAllowed();acc={s:j.s,exp:j.exp||null,renew:!!j.renew,name:name||(acc&&acc.name)||'',t:Date.now()};ls.set('mm-acc',acc);
+  const ok=ytAllowed();
+  if(ok&&!was){if(!$('gate').hidden)gateClose();toast('¡YouTube activado! 🎶');loadHome()}
+  if(!ok&&was){loadHome();if(now&&now.src==='youtube'){try{P.pause()}catch(e){}}}
+  if(!$('gate').hidden)gateRender();
+  clearInterval(gPoll);gPoll=acc.s==='pending'||acc.renew?setInterval(accCheck,20000):null;
+}
+async function accCheck(){try{setAcc(await sb('access_check',{p_device:devId()}))}catch(e){}}
+function expWarn(){const d=ytDays();if(!ytAllowed()||d==null||d>3||acc.renew)return;const k=new Date().toDateString();if(ls.get('mm-expw','')===k)return;ls.set('mm-expw',k);
+  toastAct('Te quedan '+d+(d===1?' día':' días')+' de YouTube','Renovar',gateOpen)}
 function accAfter(){if(!prof&&!ls.get('mm-prof-skip',0))profEditor(true);else bkNudge()}
 $('gReq').addEventListener('submit',async e=>{e.preventDefault();const n=$('gName').value.trim();if(n.length<2){$('gMsg').textContent='Escribe tu nombre para saber quién eres';return}
-  $('gMsg').textContent='Enviando…';try{const st=await sb('access_request',{p_device:devId(),p_name:n});acc={s:st,t:Date.now()};ls.set('mm-acc',acc);gateShow(st);if(st==='approved')accAfter()}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
+  $('gMsg').textContent='Enviando…';try{setAcc(await sb('access_request',{p_device:devId(),p_name:n}),n);gateRender()}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
 $('gCode').addEventListener('submit',async e=>{e.preventDefault();const c=$('gCodeIn').value.trim();if(c.length<6){$('gMsg').textContent='Escribe el código completo';return}
-  $('gMsg').textContent='Revisando…';try{const st=await sb('access_redeem',{p_device:devId(),p_code:c});acc={s:st,t:Date.now()};ls.set('mm-acc',acc);gateShow(st);toast('¡Bienvenido a OmegaSound! 🎶');accAfter()}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)accCheck(true)});
-if(accOk())gateShow('approved');else gateShow(acc?acc.s:'none');
-accCheck(accOk());
-setTimeout(()=>{if(accOk())accAfter()},2600);
+  $('gMsg').textContent='Revisando…';try{setAcc(await sb('access_redeem',{p_device:devId(),p_code:c}));$('gCodeIn').value='';if(ytAllowed()&&acc.exp)toast('YouTube activo hasta el '+fmtD(acc.exp))}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)accCheck()});
+accCheck().then(expWarn);
+setTimeout(()=>{if((!acc||acc.s==='none')&&!ls.get('mm-gate-seen',0))gateOpen();else accAfter()},2600);
 setTimeout(()=>{if(bk)bkSave(false)},9000);
 if('serviceWorker' in navigator&&!NATIVE){
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});setInterval(()=>r.update().catch(()=>{}),30*60*1000)}).catch(()=>{});

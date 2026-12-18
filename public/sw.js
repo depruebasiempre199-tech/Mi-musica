@@ -1,4 +1,4 @@
-const CACHE = 'mi-musica-v32';
+const CACHE = 'mi-musica-v33';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -6,7 +6,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== 'omega-skins').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 // La página siempre se busca primero en internet (así llegan las actualizaciones);

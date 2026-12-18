@@ -1,0 +1,19 @@
+<svg viewBox="0 0 300 600" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><style>
+@keyframes sk-fall{from{transform:translate(0,-40px) rotate(0)}to{transform:translate(-40px,640px) rotate(360deg)}}
+@keyframes sk-blink{0%,100%{opacity:.15}50%{opacity:1}}
+@keyframes sk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes sk-sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes sk-wag{0%,100%{transform:rotate(-25deg)}50%{transform:rotate(25deg)}}
+@keyframes sk-fly{from{transform:translateX(-120px)}to{transform:translateX(420px)}}
+@keyframes sk-pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.12);opacity:1}}
+@keyframes sk-rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-260px);opacity:0}}
+@keyframes sk-rain{from{transform:translateY(-40px)}to{transform:translateY(620px)}}
+@keyframes sk-scan{from{transform:translateY(0)}to{transform:translateY(560px)}}
+@keyframes sk-roll{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translateX(120px) rotate(360deg)}}
+@keyframes sk-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-60px)}}
+@keyframes sk-drift1{0%,100%{transform:translate(0,0)}50%{transform:translate(60px,90px)}}
+@keyframes sk-drift2{0%,100%{transform:translate(0,0)}50%{transform:translate(-70px,-60px)}}
+@keyframes sk-drift3{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,-100px)}}
+.sk-a{transform-box:fill-box;transform-origin:center}
+.sk-ob{transform-box:fill-box;transform-origin:50% 100%}
+</style><rect width="300" height="600" fill="#f4efe6"/><circle cx="170" cy="260" r="80" fill="#c1121f"/><path d="M0 420 L70 330 L120 380 L190 300 L250 370 L300 340 V600 H0Z" fill="#c9c2b6"/><path d="M0 470 L80 400 L150 450 L220 390 L300 440 V600 H0Z" fill="#111"/><g class="sk-ob" style="animation:sk-sway 3s ease-in-out 0s infinite"><line x1="22" y1="600" x2="26" y2="220" stroke="#2a2a2a" stroke-width="6"/><path d="M24 270 q24 -6 34 -22 q-26 2 -34 22z" fill="#2a2a2a"/><path d="M24 340 q24 -6 34 -22 q-26 2 -34 22z" fill="#2a2a2a"/><path d="M24 410 q24 -6 34 -22 q-26 2 -34 22z" fill="#2a2a2a"/></g><g class="sk-ob" style="animation:sk-sway 4s ease-in-out 0s infinite"><line x1="40" y1="600" x2="44" y2="250" stroke="#2a2a2a" stroke-width="6"/><path d="M42 300 q24 -6 34 -22 q-26 2 -34 22z" fill="#2a2a2a"/><path d="M42 370 q24 -6 34 -22 q-26 2 -34 22z" fill="#2a2a2a"/><path d="M42 440 q24 -6 34 -22 q-26 2 -34 22z" fill="#2a2a2a"/></g><g class="sk-ob" style="animation:sk-sway 5s ease-in-out 0s infinite"><line x1="58" y1="600" x2="62" y2="280" stroke="#2a2a2a" stroke-width="6"/><path d="M60 330 q24 -6 34 -22 q-26 2 -34 22z" fill="#2a2a2a"/><path d="M60 400 q24 -6 34 -22 q-26 2 -34 22z" fill="#2a2a2a"/><path d="M60 470 q24 -6 34 -22 q-26 2 -34 22z" fill="#2a2a2a"/></g><g style="animation:sk-fly 7s linear 0s infinite"><g transform="translate(0,170)" fill="#111"><path d="M0 0 q-30 -14 -60 6 q24 -2 40 6z"/><path d="M0 0 q30 -14 60 6 q-24 -2 -40 6z"/><ellipse cx="0" cy="4" rx="7" ry="4"/></g></g></svg>

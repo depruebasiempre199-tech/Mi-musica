@@ -1,4 +1,4 @@
-const CACHE = 'mi-musica-v39';
+const CACHE = 'mi-musica-v40';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

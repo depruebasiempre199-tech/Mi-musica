@@ -94,6 +94,42 @@ public class OmegaPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Descarga un archivo de la tienda de temas y lo guarda en el teléfono (sin depender de CORS). */
+    @PluginMethod
+    public void skinGet(final PluginCall call) {
+        final String url = call.getString("url", "");
+        final String name = call.getString("name", "").replaceAll("[^A-Za-z0-9._-]", "_");
+        final boolean fresh = Boolean.TRUE.equals(call.getBoolean("fresh", false));
+        if (!url.startsWith("https://") || name.isEmpty()) { call.reject("Dirección no válida"); return; }
+        ex.execute(() -> {
+            try {
+                final java.io.File dir = new java.io.File(getContext().getFilesDir(), "skins");
+                if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("No se pudo crear la carpeta");
+                final java.io.File f = new java.io.File(dir, name);
+                if (fresh || !f.exists() || f.length() == 0) {
+                    final okhttp3.Request req = new okhttp3.Request.Builder().url(url).build();
+                    try (okhttp3.Response res = Dl.CLIENT.newCall(req).execute()) {
+                        if (!res.isSuccessful() || res.body() == null) throw new java.io.IOException("Error " + res.code());
+                        final String ct = res.header("Content-Type", "");
+                        if (ct != null && ct.contains("text/html")) throw new java.io.IOException("No encontrado");
+                        final java.io.File tmp = new java.io.File(dir, name + ".tmp");
+                        try (java.io.InputStream in = res.body().byteStream(); java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                            final byte[] buf = new byte[16384]; int n;
+                            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        }
+                        if (f.exists() && !f.delete()) throw new java.io.IOException("No se pudo reemplazar");
+                        if (!tmp.renameTo(f)) throw new java.io.IOException("No se pudo guardar");
+                    }
+                }
+                final JSObject r = new JSObject();
+                r.put("path", f.getAbsolutePath());
+                call.resolve(r);
+            } catch (final Exception e) {
+                call.reject(msg(e));
+            }
+        });
+    }
+
     @PluginMethod
     public void device(final PluginCall call) {
         JSObject r = new JSObject();

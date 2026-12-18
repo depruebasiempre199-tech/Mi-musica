@@ -1679,7 +1679,16 @@ async function skinFetch(path){
   if(SKIN_HOST){const r=await fetch(path);if(r.ok)return r}
   throw new Error('Sin conexión');
 }
+async function skinNat(path,fresh){
+  const r=await OM.skinGet({url:'https://mi-musica.depruebasiempre199.workers.dev/'+path,name:path.replace(/\//g,'_'),fresh:!!fresh});
+  return Capacitor.convertFileSrc('file://'+r.path);
+}
 async function skinAsset(it,download){
+  if(OM){try{
+    const src=await skinNat(it.bg);
+    if(it.kind==='svg'){const t=await (await fetch(src)).text();if(!/^\s*<svg[\s>]/.test(t))throw new Error('Archivo no válido');return{svg:t}}
+    return{url:src};
+  }catch(e){}}
   let c=null;try{c=await caches.open('omega-skins')}catch(e){}
   let r=c&&await c.match(it.bg);
   if(!r){if(!download&&!navigator.onLine)throw new Error('offline');r=await skinFetch(it.bg);if(c)try{await c.put(it.bg,r.clone())}catch(e){}}
@@ -1702,7 +1711,7 @@ async function skinApply(it,download){
   const a=await skinAsset(it,download);
   skinVars(it);skinThemeColor(it.base);
   bg.style.opacity='0';bg.hidden=false;
-  if(skinUrl){URL.revokeObjectURL(skinUrl);skinUrl=null}
+  if(skinUrl&&skinUrl.startsWith('blob:'))URL.revokeObjectURL(skinUrl);skinUrl=null;
   if(a.svg)bg.innerHTML=a.svg;else{skinUrl=a.url;bg.innerHTML=`<img alt="" src="${a.url}">`}
   requestAnimationFrame(()=>{bg.style.transition='opacity .5s';bg.style.opacity='1'});
   fxStart(it);
@@ -1740,6 +1749,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fxIt&&!fx
 addEventListener('resize',()=>{if(fxIt)fxStart(fxIt)});
 function skinCurTx(){$('skinCurTx').textContent='Tema actual: '+(skinItem?skinItem.name:'Original')}
 async function skinLoadCat(){
+  if(OM){for(const fresh of [true,false]){try{const src=await skinNat('skins/catalog.json',fresh);skinCat=(await (await fetch(src)).json()).items;ls.set('mm-skincat',skinCat);return skinCat}catch(e){}}}
   try{const r=await skinFetch('skins/catalog.json');skinCat=(await r.json()).items;ls.set('mm-skincat',skinCat)}catch(e){skinCat=ls.get('mm-skincat',null)}
   return skinCat;
 }

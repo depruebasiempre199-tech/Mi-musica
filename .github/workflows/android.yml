@@ -34,6 +34,9 @@ jobs:
       - name: Número de versión
         run: echo "{\"build\":${{ github.run_number }}}" > public/version.json
 
+      - name: Quitar los temas del APK (se descargan desde la tienda)
+        run: rm -rf public/skins/img public/skins/svg
+
       - name: Preparar la app
         working-directory: app-android
         run: |

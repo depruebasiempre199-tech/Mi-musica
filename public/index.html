@@ -34,7 +34,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid va
   <h2>Activa el acceso completo</h2>
   <p id="gSub"></p>
   <div class="gWait" id="gWait" hidden></div>
-  <form class="gBox" id="gReq"><b id="gReqT">Pedir acceso</b><input class="inp" id="gName" maxlength="40" placeholder="Tu nombre (ej. Carlos de Portales)" aria-label="Tu nombre"><input class="inp" id="gPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="Tu WhatsApp (ej. 5555 1234)" aria-label="Tu número de WhatsApp"><small class="gNote">Solo lo ve el dueño de la app, para confirmar quién eres.</small><button class="btn" type="submit" id="gReqB">Pedir acceso</button></form>
+  <form class="gBox" id="gReq"><b id="gReqT">Pedir acceso</b><input hidden class="inp" id="gName" maxlength="40" placeholder="Tu nombre (ej. Carlos de Portales)" aria-label="Tu nombre"><input hidden class="inp" id="gPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="Tu WhatsApp (ej. 5555 1234)" aria-label="Tu número de WhatsApp"><button class="btn" type="submit" id="gReqB">Pedir acceso</button></form>
   <form class="gBox" id="gCode"><b>Tengo un código</b><input class="inp" id="gCodeIn" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="Código de invitación" aria-label="Código de invitación" style="font-family:ui-monospace,monospace;letter-spacing:.08em"><button class="btn" type="submit">Entrar</button></form>
   <p class="gMsg" id="gMsg" role="status"></p>
   <button class="gSkip" id="gClose" type="button">Seguir con MP3 y radio</button>
@@ -1926,9 +1926,8 @@ async function accCheck(){try{
 function expWarn(){const d=ytDays();if(!ytAllowed()||d==null||d>3||acc.renew||acc.auto)return;const k=new Date().toDateString();if(ls.get('mm-expw','')===k)return;ls.set('mm-expw',k);
   toastAct('Te quedan '+d+(d===1?' día':' días')+(isTrial()?' de tu prueba gratis':' de acceso completo'),isTrial()?'Pedir acceso':'Renovar',gateOpen)}
 function accAfter(){if(!prof&&!ls.get('mm-prof-skip',0))profEditor(true);else bkNudge()}
-$('gReq').addEventListener('submit',async e=>{e.preventDefault();const n=$('gName').value.trim(),ph=$('gPhone').value.trim();if(n.length<2){$('gMsg').textContent='Escribe tu nombre para saber quién eres';return}
-  if(ph.replace(/\D/g,'').length<8){$('gMsg').textContent='Escribe tu número de WhatsApp completo';return}
-  $('gMsg').textContent='Enviando…';try{setAcc(await sb('access_request',{p_device:devId(),p_name:n,p_phone:ph,p_model:await getModel()}),n,ph);gateRender()}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
+$('gReq').addEventListener('submit',async e=>{e.preventDefault();
+  $('gMsg').textContent='Enviando…';try{setAcc(await sb('access_request',{p_device:devId(),p_name:'',p_phone:'',p_model:await getModel()}));gateRender()}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
 $('gCode').addEventListener('submit',async e=>{e.preventDefault();const c=$('gCodeIn').value.trim();if(c.length<6){$('gMsg').textContent='Escribe el código completo';return}
   $('gMsg').textContent='Revisando…';try{setAcc(await sb('access_redeem',{p_device:devId(),p_code:c,p_model:await getModel()}));$('gCodeIn').value='';if(ytAllowed()&&acc.exp)toast('Acceso completo hasta el '+fmtD(acc.exp))}catch(err){$('gMsg').textContent=err.message||'Sin conexión. Intenta de nuevo'}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)accCheck()});

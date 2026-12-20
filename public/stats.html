@@ -43,7 +43,11 @@ h2{font-size:18px;margin:26px 0 10px}
 .sm.no{background:#2c3038}
 .sm.lib{background:#2c3038;color:#fac775}
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:8px;margin-left:6px;vertical-align:1px}
-.tag.p{background:#4a3a10;color:#fac775}.tag.a{background:#0f3b30;color:#5dcaa5}.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag.p{background:#4a3a10;color:#fac775}.tag.a{background:#0f3b30;color:#5dcaa5}.sw{width:54px;height:32px;border-radius:16px;background:#3a3f4a;position:relative;flex:none;padding:0;min-height:0;border:0}
+.sw i{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.sw.on{background:#22c55e}.sw.on i{left:26px}
+.trBox{border-top:1px solid var(--line);padding-top:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .chips input{width:86px;min-height:38px;font-size:16px;letter-spacing:0;padding:0 10px}
 .sm.on{outline:2px solid #fff}
 .hint{display:block;color:var(--mute);margin-top:6px}
@@ -125,8 +129,9 @@ function paintAcc(){const d=lastD;if(!d)return;
     <div class="acc" style="padding:12px 14px"><div class="chips">${ch.map(n=>`<button class="sm ${n===D?'on':'no'}" data-setd="${n}">${n}</button>`).join('')}
       <input id="dOther" type="number" min="1" max="3650" inputmode="numeric" placeholder="Otro" value="${ch.includes(D)?'':D}" aria-label="Otro número de días"></div>
       <small class="hint">Los botones de abajo y los códigos nuevos usan <b>${dTxt(D)}</b>.</small>
-      <form class="chips" id="trF" style="margin-top:12px"><span>Prueba gratis al instalar:</span><input id="trD" type="number" min="0" max="365" inputmode="numeric" value="${d.trial_days??30}" aria-label="Días de prueba gratis"><span>días</span><button class="sm no" type="submit">Guardar</button></form>
-      <small class="hint">Pon 0 para no dar prueba gratis.</small></div>
+      <div class="trBox" style="margin-top:14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><b style="display:block">Prueba gratis al instalar</b><small class="hint" style="margin:0">${(d.trial_days??30)>0?'Activada: cada teléfono nuevo recibe '+dTxt(d.trial_days??30)+' de acceso completo.':'Desactivada: los teléfonos nuevos solo tienen MP3 y radio.'}</small></div>
+        <button type="button" class="sw ${(d.trial_days??30)>0?'on':''}" id="trSw" role="switch" aria-checked="${(d.trial_days??30)>0}" aria-label="Prueba gratis"><i></i></button></div>
+        ${(d.trial_days??30)>0?`<form class="chips" id="trF" style="margin-top:10px"><span>Días de prueba:</span><input id="trD" type="number" min="1" max="365" inputmode="numeric" value="${d.trial_days}" aria-label="Días de prueba gratis"><button class="sm no" type="submit">Guardar</button></form>`:''}</div></div>
     <h2>Solicitudes${pend.length?' ('+pend.length+')':''}</h2>
     <div class="acc">${pend.length?pend.map(x=>row(x,bt(x.device,'approved',(x.exp&&x.via!=='prueba'?'✓ Renovar ':'✓ Aprobar ')+dTxt(D),'',D)+bt(x.device,'approved','∞ Libre','lib',0)+(x.status==='pending'?bt(x.device,'rejected','✕','no'):''))).join(''):'<div class="pr"><small>No hay solicitudes nuevas.</small></div>'}</div>
     <h2>Invitar con código</h2>
@@ -144,13 +149,16 @@ $('accOut').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.dev){if((b.dataset.st==='revoked'||b.classList.contains('pasar'))&&!confirmTwice(b))return;b.disabled=true;try{const r=await rpc('admin_set',{p_pin:PIN,p_device:b.dataset.dev,p_status:b.dataset.st,p_days:+b.dataset.days});if(r!=='ok')throw new Error(r)}catch(err){$('msg').textContent=err.message}loadAcc()}
   if(b.dataset.ren){const box=b.closest('b');box.outerHTML=`<form class="renF" data-dev="${esc(b.dataset.ren)}"><input maxlength="40" value="${esc(b.dataset.name)}" aria-label="Nombre"><button class="sm" type="submit">Guardar</button></form>`;const i=$('accOut').querySelector('.renF input');i.focus();i.select();return}
+  if(b.id==='trSw'){const on=b.getAttribute('aria-checked')!=='true';let n=30;try{n=+localStorage.getItem('st-trial')||30}catch(x){}
+    if(!on)try{localStorage.setItem('st-trial',lastD.trial_days||30)}catch(x){}
+    b.disabled=true;try{const r=await rpc('admin_settings',{p_pin:PIN,p_trial_days:on?n:0});if(r!=='ok')throw new Error(r);$('msg').textContent=on?'Prueba gratis activada':'Prueba gratis desactivada'}catch(err){$('msg').textContent=err.message}loadAcc();return}
   if(b.dataset.setd){D=+b.dataset.setd;try{localStorage.setItem('st-days',D)}catch(e){}paintAcc();return}
   if(b.dataset.del){b.disabled=true;try{await rpc('admin_invite_delete',{p_pin:PIN,p_code:b.dataset.del})}catch(err){}loadAcc()}
 });
 function confirmTwice(b){if(b.dataset.sure==='1')return true;b.dataset.sure='1';b.textContent='Toca otra vez';return false}
 $('accOut').addEventListener('submit',async e=>{e.preventDefault();
   if(e.target.classList.contains('renF')){const n=e.target.querySelector('input').value.trim();if(!n)return;try{const r=await rpc('admin_rename',{p_pin:PIN,p_device:e.target.dataset.dev,p_name:n});if(r!=='ok')throw new Error(r)}catch(err){$('msg').textContent=err.message}loadAcc();return}
-  if(e.target.id==='trF'){try{const r=await rpc('admin_settings',{p_pin:PIN,p_trial_days:+$('trD').value||0});if(r!=='ok')throw new Error(r);$('msg').textContent='Prueba gratis guardada'}catch(err){$('msg').textContent=err.message}loadAcc();return}
+  if(e.target.id==='trF'){const n=Math.round(+$('trD').value||0);if(n<1){$('msg').textContent='Escribe cuántos días (1 o más)';return}try{localStorage.setItem('st-trial',n)}catch(x){}try{const r=await rpc('admin_settings',{p_pin:PIN,p_trial_days:n});if(r!=='ok')throw new Error(r);$('msg').textContent='Prueba gratis guardada'}catch(err){$('msg').textContent=err.message}loadAcc();return}
   if(e.target.id!=='invF')return;
   try{const c=await rpc('admin_invite',{p_pin:PIN,p_note:$('invNote').value.trim(),p_days:D});if(!c)throw new Error('PIN incorrecto');lastCode=c}catch(err){$('msg').textContent=err.message}loadAcc()});
 $('f').addEventListener('submit',e=>{e.preventDefault();load()});

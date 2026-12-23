@@ -31,6 +31,9 @@ h2{font-size:18px;margin:26px 0 10px}
 .bar i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--g1),var(--g2))}
 .bar em{font-style:normal;text-align:right;color:var(--mute)}
 .acc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.rbar{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:14px}
+.rbar span{width:44px;color:var(--mute)}.rbar i{flex:1;height:10px;border-radius:5px;background:#2c3038;position:relative;overflow:hidden}
+.rbar s{position:absolute;inset:0 auto 0 0;background:#fbbf24;border-radius:5px}.rbar em{font-style:normal;min-width:22px;text-align:right}
 .pr{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
 .pr:first-child{border-top:0}
 .pr b{display:block}.pr small{color:var(--mute);display:block}
@@ -68,6 +71,7 @@ h2{font-size:18px;margin:26px 0 10px}
   </form>
   <div class="msg" id="msg"></div>
   <div id="out"></div>
+  <div id="rateOut"></div>
   <div id="accOut"></div>
   <p class="foot">Cada teléfono cuenta una vez al día cuando abre la app. Estas estadísticas no incluyen nombres, correos ni canciones.</p>
 </div>
@@ -85,7 +89,7 @@ async function load(){
     const r=await fetch(SB+'/rest/v1/rpc/omega_stats',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_pin:pin})});
     const j=await r.json();
     if(!r.ok||(j&&j.error)){$('msg').textContent=(j&&(j.error||j.message))||'No se pudo cargar';return}
-    PIN=pin;loadAcc();
+    PIN=pin;loadRatings();loadAcc();
     try{$('rem').checked?localStorage.setItem('os-pin',pin):localStorage.removeItem('os-pin')}catch(e){}
     $('msg').textContent='';render(j);
   }catch(e){$('msg').textContent='Sin conexión'}
@@ -107,7 +111,22 @@ function render(d){
 }
 let PIN='';
 async function rpc(fn,body){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||'Error');return j}
-const ago=t=>{const m=Math.round((Date.now()-Date.parse(t))/60000);return m<1?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'};
+const ago=t=>{const m=Math.round((Date.now()-Date.parse(t))/60000);return m<1?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':Math.round(m/1440)===1?'ayer':'hace '+Math.round(m/1440)+' días'};
+async function loadRatings(){
+  let d;try{d=await rpc('admin_ratings',{p_pin:PIN})}catch(e){$('rateOut').innerHTML='';return}
+  if(!d||d.error){$('rateOut').innerHTML='';return}
+  const n=d.count||0,dist=d.dist||{},mx=Math.max(1,...[1,2,3,4,5].map(k=>+dist[k]||0));
+  const stars=k=>'★'.repeat(k)+'<span style="opacity:.25">'+'★'.repeat(5-k)+'</span>';
+  const tags=(d.tags||[]).slice(0,6),tmx=Math.max(1,...tags.map(t=>t.n));
+  const rec=(d.recent||[]).filter(r=>r.comment||(r.tags&&r.tags.length)||r.stars);
+  $('rateOut').innerHTML=`<h2>Calificaciones</h2>
+   ${n||rec.length?`<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="k"><b>${d.avg??'—'} <span style="color:#fbbf24;font-size:28px">★</span></b><span>promedio</span></div><div class="k"><b>${n}</b><span>${n===1?'persona calificó':'personas calificaron'}</span></div></div>
+   <div class="acc" style="padding:12px 14px;margin-top:10px">${[5,4,3,2,1].map(k=>`<div class="rbar"><span>${k} ★</span><i><s style="width:${(+dist[k]||0)/mx*100}%"></s></i><em>${+dist[k]||0}</em></div>`).join('')}</div>
+   ${tags.length?`<h2 style="font-size:16px">Lo que piden mejorar</h2><div class="acc" style="padding:12px 14px">${tags.map(t=>`<div class="rbar"><span style="width:auto;min-width:120px">${esc(t.tag)}</span><i><s style="width:${t.n/tmx*100}%;background:#e8442e"></s></i><em>${t.n}</em></div>`).join('')}</div>`:''}
+   <h2 style="font-size:16px">Comentarios recientes</h2>
+   <div class="acc">${rec.slice(0,30).map(r=>`<div class="pr"><div>${r.stars?`<b style="color:#fbbf24">${stars(r.stars)}</b>`:'<span class="tag p" style="margin:0">quiere mejoras</span>'}${r.comment?`<div style="margin:4px 0">${esc(r.comment)}</div>`:''}${r.tags&&r.tags.length?`<small>Mejorar: ${r.tags.map(esc).join(', ')}</small>`:''}<small>${r.model?'📱 '+esc(r.model)+' · ':''}${ago(r.created_at)}${r.version?' · versión '+esc(r.version):''}</small></div></div>`).join('')||'<div class="pr"><small>Todavía no hay comentarios.</small></div>'}</div>`
+   :'<p class="sub">Todavía nadie ha calificado la app. A cada persona le aparece la pregunta después de unos días de uso.</p>'}`;
+}
 let lastCode='',lastD=null,D=30;try{D=+localStorage.getItem('st-days')||30}catch(e){}
 const dTxt=n=>n===1?'1 día':n+' días';
 const wa=p=>{const d=String(p).replace(/\D/g,'');return d.length===8?'502'+d:d};

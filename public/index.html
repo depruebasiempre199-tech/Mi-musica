@@ -188,6 +188,29 @@ h1 span{overflow:hidden;text-overflow:ellipsis}
 :root[data-bs=soft] .big{box-shadow:0 8px 22px color-mix(in srgb,var(--red) 50%,transparent)}
 :root[data-bs=soft] :is(.ctr #prev,.ctr #next){background:var(--card2);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.08)}
 :root[data-bs=soft] .mplay{background:var(--red);color:#fff}
+
+/* ---------- calificaciones ---------- */
+.rtE{font-size:34px;line-height:1;margin:2px 0 6px;text-align:center}
+.rtH{margin:0 0 6px;text-align:center}
+.rtP{margin:0 0 14px;text-align:center;color:var(--mute);font-size:14px}
+.rtRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.rtSt{display:flex;justify-content:center;gap:4px;margin:4px 0 14px}
+.rtSt button{background:none;border:0;font-size:40px;line-height:1;color:color-mix(in srgb,var(--ink) 25%,transparent);cursor:pointer;padding:2px;transition:transform .15s}
+.rtSt button.on{color:#fbbf24}
+.rtSt button:active{transform:scale(1.2)}
+.rtTags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
+.rtTags button{border-radius:999px;padding:8px 14px;background:var(--card2);color:var(--ink);border:1.5px solid transparent;font-size:14px;min-height:40px}
+.rtTags button.on{border-color:var(--red);color:var(--red)}
+.rtTx{width:100%;box-sizing:border-box;min-height:84px;border-radius:14px;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:12px;font:inherit;font-size:15px;resize:vertical;margin-bottom:12px}
+.rtErr{color:#f87171;font-size:13px;text-align:center;min-height:18px;margin:6px 0 0}
+.rtSk{background:none;border:0;color:var(--mute);font-size:14px;margin:10px auto 0;display:block;min-height:40px;padding:0 14px}
+#party{position:fixed;inset:0;z-index:9998;pointer-events:none;width:100%;height:100%}
+#partyTx{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.55),rgba(0,0,0,0) 60%);pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;transform:scale(.6);transition:opacity .45s,transform .55s cubic-bezier(.2,1.6,.4,1)}
+#partyTx.show{opacity:1;transform:scale(1)}
+#partyTx b{font:800 30px Inter,system-ui,sans-serif;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+#partyTx span{font-size:16px;color:#fff;margin-top:6px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#partyTx .disc{width:110px;height:110px;border-radius:50%;margin-bottom:16px;background:radial-gradient(circle,var(--red) 0 14%,#111 15% 20%,#262626 21% 100%);box-shadow:0 0 30px color-mix(in srgb,var(--red) 60%,transparent);animation:rtSpin 1.6s linear infinite}
+@keyframes rtSpin{to{transform:rotate(360deg)}}
 .skOrig{display:grid;place-items:center;height:100%;background:linear-gradient(160deg,#2b1f47,#0f0f0f 70%);color:#fff;font-size:30px}
 </style>
 <div class="wrap">
@@ -211,7 +234,9 @@ h1 span{overflow:hidden;text-overflow:ellipsis}
       <button class="btn" type="submit">Guardar</button>
     </form>
     <div class="msg" id="ytMsg"></div></div>
-    <h2 style="margin-top:6px">Tema</h2>
+    <h2 style="margin-top:6px">Tu opinión</h2>
+    <div class="field"><button class="btn" type="button" id="rateBtn">⭐ Califica OmegaSound</button></div>
+    <h2 style="margin-top:22px">Tema</h2>
     <p id="skinCurTx">Tema actual: Original</p>
     <div class="field"><button class="btn" type="button" id="skinBtn">🎨 Tienda de temas</button></div>
     <h2 style="margin-top:22px">Actualizaciones</h2>
@@ -1080,7 +1105,7 @@ function setQueue(arr,start){
 async function playAt(i){
   const t=queue[i];if(!t)return;
   if(t.src==='youtube'&&!ytAllowed()){toast('🔒 Esta canción necesita tu código de acceso');gateOpen();return}
-  qi=i;now=t;eqFallback=false;
+  qi=i;now=t;eqFallback=false;try{ls.set('mm-plays',(+ls.get('mm-plays',0)||0)+1)}catch(e){}
   $('seek').value=0;$('cur').textContent='0:00';$('tot').textContent=fmt(t.duration||0);
   if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}
   if(t.src==='youtube'&&!NATIVE){
@@ -1743,6 +1768,80 @@ setShuf();setRep();paintChips();updTools();
   paint();loadHome();
 })();
 paintMe();trackListen();
+/* ---------- Calificaciones ---------- */
+const RT_TAGS=['Búsqueda','Velocidad','Más temas','Radio','Letras','Diseño','Música sin internet'];
+let rtStars=0,rtTags=new Set(),rtNeg=false;
+function rtAsk(){
+  rtStars=0;rtTags=new Set();rtNeg=false;
+  openSheet(`<div class="rtE">🎧</div><h3 class="rtH">¿Te está gustando OmegaSound?</h3><p class="rtP">Tu opinión le ayuda al creador a mejorar la app.</p>
+    <div class="rtRow"><button class="btn" style="background:var(--card2);color:var(--ink)" type="button" data-s="rtNo">😕 Más o menos</button><button class="btn" type="button" data-s="rtYes">😍 ¡Sí!</button></div>
+    <button class="rtSk" type="button" data-s="rtLater">Ahora no</button>`);
+  sheetAct={rtYes:()=>rtStarsView(),rtNo:()=>{rtNeg=true;rtImprove()},rtLater:()=>{ls.set('mm-rate-later',Date.now()+30*864e5);closeSheet()}};
+}
+function rtStarsView(){
+  openSheet(`<h3 class="rtH">¿Cuántas estrellas le das?</h3><p class="rtP">Toca una estrella</p>
+    <div class="rtSt" id="rtSt">${[1,2,3,4,5].map(n=>`<button type="button" data-s="rtS" data-n="${n}" aria-label="${n} ${n>1?'estrellas':'estrella'}">★</button>`).join('')}</div>
+    <textarea class="rtTx" id="rtTx" maxlength="500" placeholder="¿Algo que quieras decir? (opcional)" aria-label="Comentario"></textarea>
+    <button class="btn" type="button" data-s="rtSend" style="width:100%;justify-content:center">Enviar</button><p class="rtErr" id="rtErr" role="alert"></p>`);
+  sheetAct={rtS:b=>{rtStars=+b.dataset.n;document.querySelectorAll('#rtSt button').forEach(x=>x.classList.toggle('on',+x.dataset.n<=rtStars));$('rtErr').textContent=''},
+    rtSend:b=>rtSend(b),input:()=>{const e=$('rtErr');if(e)e.textContent=''}};
+}
+function rtImprove(){
+  openSheet(`<h3 class="rtH">¿Qué mejorarías?</h3><p class="rtP">Elige lo que quieras</p>
+    <div class="rtTags">${RT_TAGS.map(t=>`<button type="button" data-s="rtT" data-t="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('')}</div>
+    <textarea class="rtTx" id="rtTx" maxlength="500" placeholder="Cuéntame más (opcional)" aria-label="Comentario"></textarea>
+    <button class="btn" type="button" data-s="rtSend" style="width:100%;justify-content:center">Enviar</button><p class="rtErr" id="rtErr" role="alert"></p>`);
+  sheetAct={rtT:b=>{const t=b.dataset.t;rtTags.has(t)?rtTags.delete(t):rtTags.add(t);b.classList.toggle('on',rtTags.has(t));b.setAttribute('aria-pressed',rtTags.has(t));$('rtErr').textContent=''},
+    rtSend:b=>rtSend(b),input:()=>{const e=$('rtErr');if(e)e.textContent=''}};
+}
+async function rtSend(b){
+  const tx=($('rtTx')||{}).value?.trim()||'';
+  if(!rtNeg&&!rtStars){$('rtErr').textContent='Elige las estrellas primero';return}
+  if(rtNeg&&!rtTags.size&&!tx){$('rtErr').textContent='Elige algo o escribe un comentario';return}
+  b.disabled=true;b.textContent='Enviando…';
+  try{await sb('rate_submit',{p_device:devId(),p_stars:rtNeg?null:rtStars,p_tags:[...rtTags],p_comment:tx,p_model:await getModel(),p_version:String(myBuild||'')})}
+  catch(e){b.disabled=false;b.textContent='Enviar';$('rtErr').textContent=navigator.onLine?(e.message||'No se pudo enviar'):'Necesitas internet para enviar';return}
+  ls.set('mm-rated',Date.now());closeSheet();
+  if(!rtNeg&&rtStars>=4)party();else toast('¡Gracias por tu opinión! 💜');
+}
+/* celebración: notas musicales y confeti con los colores del tema */
+function party(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){toast('¡Gracias! Tu opinión suena increíble 🎶');return}
+  const cs=getComputedStyle(document.documentElement),A=cs.getPropertyValue('--red').trim()||'#8b5cf6',B=cs.getPropertyValue('--pink').trim()||'#ec4899';
+  const COLS=[A,B,'#fbbf24','#22d3ee','#4ade80','#ffffff'];
+  const bs=document.documentElement.dataset.bs||'';
+  const GL=bs==='gatitos'||bs==='paw'?['♪','♫','🐾','♬']:bs==='heart'?['♪','♫','💗','♬']:['♪','♫','♬','♩'];
+  let cv=$('party');if(!cv){cv=document.createElement('canvas');cv.id='party';document.body.appendChild(cv)}
+  let tx=$('partyTx');if(!tx){tx=document.createElement('div');tx.id='partyTx';tx.setAttribute('role','status');tx.innerHTML='<div class="disc"></div><b>¡Gracias!</b><span>Tu opinión suena increíble</span>';document.body.appendChild(tx)}
+  const d=Math.min(devicePixelRatio||1,2),W=cv.width=innerWidth*d,H=cv.height=innerHeight*d,c=cv.getContext('2d');
+  cv.hidden=false;requestAnimationFrame(()=>tx.classList.add('show'));
+  const P=[],cx=W/2,cy=H*.62;
+  for(let i=0;i<50;i++){const a=-Math.PI/2+(Math.random()-.5)*2.4,v=(7+Math.random()*9)*d;P.push({n:1,x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:Math.random()*6.3,vr:(Math.random()-.5)*.2,s:(24+Math.random()*24)*d,g:GL[i%GL.length],c:COLS[i%COLS.length],l:1})}
+  for(let i=0;i<110;i++){const a=-Math.PI/2+(Math.random()-.5)*2.8,v=(6+Math.random()*12)*d;P.push({n:0,x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:Math.random()*6.3,vr:(Math.random()-.5)*.4,w:(7+Math.random()*7)*d,h:(4+Math.random()*4)*d,c:COLS[i%COLS.length],l:1})}
+  try{navigator.vibrate&&navigator.vibrate([30,50,70])}catch(e){}
+  try{if(!playing()){const ac=new (window.AudioContext||window.webkitAudioContext)(),t=ac.currentTime,g=ac.createGain();g.connect(ac.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+1.2);
+    [523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=ac.createOscillator();o.type='triangle';o.frequency.value=f;o.connect(g);o.start(t+i*.07);o.stop(t+1.25)});setTimeout(()=>ac.close(),1500)}}catch(e){}
+  let t0=0;
+  const step=t=>{if(!t0)t0=t;const el=(t-t0)/1000;c.clearRect(0,0,W,H);
+    if(el<1.6&&Math.random()<.35)P.push({n:1,x:Math.random()*W,y:H+30*d,vx:(Math.random()-.5)*2*d,vy:(-6-Math.random()*5)*d,r:0,vr:(Math.random()-.5)*.08,s:(28+Math.random()*20)*d,g:GL[Math.floor(Math.random()*GL.length)],c:COLS[Math.floor(Math.random()*COLS.length)],l:1});
+    for(const p of P){p.vy+=(p.n?.14:.22)*d;p.vx*=.992;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;if(el>2.2)p.l=Math.max(0,p.l-.014);
+      c.save();c.globalAlpha=p.l;c.translate(p.x,p.y);c.rotate(p.r);c.fillStyle=p.c;
+      if(p.n){c.font=`${p.s}px sans-serif`;c.textAlign='center';c.fillText(p.g,0,0)}else c.fillRect(-p.w/2,-p.h/2,p.w,p.h);c.restore()}
+    if(el>2.8)tx.classList.remove('show');
+    if(el<4.2)requestAnimationFrame(step);else{c.clearRect(0,0,W,H);cv.hidden=true}};
+  requestAnimationFrame(step);
+}
+$('rateBtn').addEventListener('click',()=>{closeSheet();rtAsk()});
+/* preguntar sola una vez, cuando ya conoce la app */
+{const f=ls.get('mm-first',0)||Date.now();if(!ls.get('mm-first',0))ls.set('mm-first',f);
+ setTimeout(()=>{
+   if(ls.get('mm-rated',0)||Date.now()<(+ls.get('mm-rate-later',0)||0))return;
+   const days=(Date.now()-f)/864e5,plays=+ls.get('mm-plays',0)||0;
+   if(days<5&&plays<20)return;
+   if(!$('gate').hidden||!$('sheet').hidden||$('np').classList.contains('open')||!navigator.onLine)return;
+   rtAsk();
+ },25000)}
+
 /* ---------- Temas (skins) ---------- */
 const SKIN_HOST=OM?'https://mi-musica.depruebasiempre199.workers.dev/':'';
 let skinCat=null,skinItem=ls.get('mm-skin',null),skinUrl=null;

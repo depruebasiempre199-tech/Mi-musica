@@ -94,6 +94,7 @@ h1 span{overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.gear.hasUp.fresh,.gear.hasUp.fresh::before{animation:none}}
 .upCard{margin-top:8px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--red) 14%,var(--card));border:1px solid color-mix(in srgb,var(--red) 45%,transparent);color:var(--ink)}
 .novL{margin:6px 0 0;padding:0;list-style:none}.novL li{padding:6px 0;line-height:1.4;border-bottom:1px solid var(--line)}.novL li:last-child{border:0}.novV{color:var(--mute);font-size:13px;margin:14px 0 2px}
+.drvBox{list-style:none;padding:16px;border-radius:16px;background:var(--card2);margin:6px 0}.drvBox>b{display:block;font-size:17px;margin-bottom:4px}.drvBox .inp{width:100%;margin:4px 0 8px}.drvBox label{display:block;margin:8px 0 0}
 .upCard b{display:block;font-size:16px;margin-bottom:4px}.upCard .btn{margin-top:10px;width:100%;justify-content:center;color:var(--on,#fff)!important;text-decoration:none!important}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
 .g{flex:none;height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-weight:500;white-space:nowrap;font-size:15px}
@@ -568,8 +569,8 @@ const fmt=s=>{s=Number(s);if(!isFinite(s)||s<0)return'0:00';s=Math.floor(s);retu
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.remove('act');t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2800)};
 const toastAct=(m,label,fn)=>{const t=$('toast');t.textContent=m;const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{t.classList.remove('show','act');fn()};t.appendChild(b);t.classList.add('show','act');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show','act'),4500)};
-const SRC={audius:'Audius',jamendo:'Jamendo',radio:'Radio',local:'Mi MP3',device:'Mi celular',youtube:'En línea'};
-const slim=t=>({id:t.id,yt:t.yt,src:t.src,title:t.title,artist:t.artist,image:t.image,duration:t.duration,audio:t.audio,dl:t.dl,dlUrl:t.dlUrl,lyrics:t.lyrics,live:t.live,album:t.album,added:t.added});
+const SRC={audius:'Audius',jamendo:'Jamendo',radio:'Radio',local:'Mi MP3',device:'Mi celular',drive:'Mi Drive',youtube:'En línea'};
+const slim=t=>({id:t.id,yt:t.yt,gd:t.gd,src:t.src,title:t.title,artist:t.artist,image:t.image,duration:t.duration,audio:t.audio,dl:t.dl,dlUrl:t.dlUrl,lyrics:t.lyrics,live:t.live,album:t.album,added:t.added});
 
 /* ---------- Estado ---------- */
 let jkey=ls.get('mm-key','');
@@ -661,7 +662,7 @@ const dots='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
 function rows(arr,list){
   return arr.map((t,i)=>{
     const icon=t.src==='radio'?'📻':'♪';
-    const side=t.live?'<span class="dur" style="color:var(--red);font-weight:700">EN VIVO</span>':(list==='lib'&&libTab==='top'?`<span class="dur">${plays[t.id]?.n||0}×</span>`:`<span class="dur">${fmt(t.duration)}</span>`);
+    const side=t.live?'<span class="dur" style="color:var(--red);font-weight:700">EN VIVO</span>':(list==='lib'&&libTab==='top'?`<span class="dur">${plays[t.id]?.n||0}×</span>`:`<span class="dur">${t.duration?fmt(t.duration):''}</span>`);
     return `<li class="row${now&&now.id===t.id?' cur':''}" data-list="${list}" data-i="${i}">
     <span class="cov" style="background-image:${esc(cssUrl(t.image))}">${t.image?'':icon}</span>
     <button class="pl" data-act="play"><span class="n">${esc(t.title)}</span><span class="r">${esc(t.artist)}${t.src!=='local'&&t.src!=='radio'&&t.src!=='device'?' · '+SRC[t.src]:''}${fileIds.has(t.id)&&t.src!=='local'?' · ⇩':''}</span></button>
@@ -703,10 +704,12 @@ function paint(){
   paintLib();updNow();
 }
 function paintLib(){
-  const tabs=[['favs','♥ Favoritas'],['all','Sin internet'],['mp3','Mi música'],['dl','Descargadas'],['top','🔥 Más escuchadas'],['new','Recientes'],['art','Artistas'],['alb','Álbumes'],['pls','Listas'],['hist','Historial']];
+  const tabs=[['favs','♥ Favoritas'],['drive','☁ Mi Drive'],['all','Sin internet'],['mp3','Mi música'],['dl','Descargadas'],['top','🔥 Más escuchadas'],['new','Recientes'],['art','Artistas'],['alb','Álbumes'],['pls','Listas'],['hist','Historial']];
   if(hidden.size)tabs.push(['hid','Ocultas ('+hidden.size+')']);
   if(libTab==='hid'&&!hidden.size)libTab='all';
   $('libChips').innerHTML=tabs.map(([k,n])=>`<button class="g" data-lib="${k}" aria-pressed="${k===libTab}">${n}</button>`).join('');
+  document.querySelector('#vLib .libbar label.btn').hidden=libTab==='drive';
+  if(libTab==='drive')return drvPaint();
   const dlsAll=dlMeta.filter(t=>fileIds.has(t.id));
   const dls=dlsAll.filter(t=>!hidden.has(t.id));
   const mine=[...locals,...devs].filter(t=>!hidden.has(t.id));
@@ -747,6 +750,120 @@ function paintLib(){
   const devBtn=libTab==='mp3'&&OM?`<li class="row" style="grid-template-columns:minmax(0,1fr)"><button class="opt" data-act="devscan" style="justify-content:center;color:var(--red);font-weight:700">${ls.get('mm-devscan',0)?'🔄 Actualizar la música de mi celular':'📱 Buscar toda la música de mi celular'}</button></li>`:'';
   const extra=devBtn+(libTab==='mp3'&&locals.some(t=>!t.image&&!hidden.has(t.id))?'<li class="row" style="grid-template-columns:minmax(0,1fr)"><button class="opt" data-act="covers" style="justify-content:center;color:var(--red);font-weight:700">🖼 Buscar portadas para mis MP3</button></li>':'');
   $('libList').innerHTML=lists.lib.length?extra+rows(lists.lib,'lib')+(libTab==='hist'?'<li class="row" style="grid-template-columns:minmax(0,1fr)"><button class="opt" data-act="clearhist" style="justify-content:center;color:var(--mute)">Borrar historial</button></li>':''):(libTab==='mp3'?devBtn:'')+emptyLi(msg[0],msg[1]);
+}
+
+
+/* ---------- Mi Drive: tu música guardada en Google Drive (carpeta compartida por enlace + clave de Drive) ---------- */
+let drv=ls.get('mm-drive',null);            // {f:id carpeta, k:clave, shared:bool}
+let drvData=ls.get('mm-drive-cache',null);  // {at, f, folders:[{id,name,tracks}]}
+let drvOpen=null,drvBusy=false,drvErr='';
+const DRV_API='https://www.googleapis.com/drive/v3/files';
+const drvUrl=id=>drv&&id?`${DRV_API}/${encodeURIComponent(id)}?alt=media&key=${encodeURIComponent(drv.k)}`:'';
+const drvFolderId=x=>{x=String(x||'').trim();const m=x.match(/\/folders\/([\w-]{10,})/)||x.match(/[?&]id=([\w-]{10,})/)||x.match(/^([\w-]{20,})$/);return m?m[1]:''};
+const AUD_EXT=/\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|wma|webm)$/i;
+function drvTitle(name){
+  let n=String(name).replace(AUD_EXT,'').replace(/_/g,' ').replace(/\s+/g,' ').trim();
+  n=n.replace(/^\(?\d{1,3}\)?\s*[-.)_]\s*/,'').replace(/\s*\((official|audio|video|lyric|letra)[^)]*\)\s*/ig,' ').replace(/\s*\[[^\]]*\]\s*/g,' ').trim();
+  const m=n.match(/^(.{2,60}?)\s+[-–—]\s+(.{2,})$/);
+  return m?{artist:m[1].trim(),title:m[2].trim()}:{artist:'',title:n||name};
+}
+async function drvList(folder){
+  let out=[],tok='';
+  do{const q=encodeURIComponent(`'${folder}' in parents and trashed=false`);
+    const r=await fetch(`${DRV_API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size)&pageSize=1000&orderBy=name&supportsAllDrives=true&includeItemsFromAllDrives=true&key=${encodeURIComponent(drv.k)}${tok?'&pageToken='+tok:''}`);
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){const m=(j.error&&j.error.message)||'';const e=new Error(m);e.code=r.status;e.reason=(j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason)||'';throw e}
+    out=out.concat(j.files||[]);tok=j.nextPageToken||'';
+  }while(tok);
+  return out;
+}
+async function drvScan(loud){
+  if(!drv||drvBusy)return;drvBusy=true;drvErr='';if(libTab==='drive')drvPaint();
+  try{
+    const top=await drvList(drv.f),folders=[],loose=[];
+    const mk=(fl,folderName)=>{const p=drvTitle(fl.name);return {id:'gd:'+fl.id,gd:fl.id,src:'drive',title:p.title,artist:p.artist||folderName,album:folderName,duration:0,dl:false}};
+    const isAud=fl=>/^audio\//.test(fl.mimeType||'')||AUD_EXT.test(fl.name||'');
+    for(const fl of top){if(isAud(fl))loose.push(mk(fl,'Mi Drive'))}
+    for(const fd of top.filter(x=>x.mimeType==='application/vnd.google-apps.folder')){
+      const tracks=[],stack=[fd.id];let guard=0;
+      while(stack.length&&guard++<60){const items=await drvList(stack.shift());for(const it of items){if(it.mimeType==='application/vnd.google-apps.folder')stack.push(it.id);else if(isAud(it))tracks.push(mk(it,fd.name))}}
+      if(tracks.length)folders.push({id:fd.id,name:fd.name.trim(),tracks});
+    }
+    folders.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}));
+    if(loose.length)folders.push({id:'root',name:'Sueltas',tracks:loose});
+    drvData={at:Date.now(),f:drv.f,folders};ls.set('mm-drive-cache',drvData);
+    const n=folders.reduce((a,b)=>a+b.tracks.length,0);
+    if(loud)toast(n?`☁ ${n} canciones listas para escuchar`:'No encontré canciones en esa carpeta');
+  }catch(e){
+    drvErr=e.code===403?(/accessNotConfigured|SERVICE_DISABLED/i.test(e.reason+e.message)?'La clave no tiene activada "Google Drive API". Actívala en Google Cloud.':/keyInvalid|API key/i.test(e.reason+e.message)?'La clave no es válida. Revisa que la copiaste completa.':'Google no deja leer la carpeta. Revisa que esté compartida como "Cualquier persona con el enlace".')
+      :e.code===400?'La clave no es válida. Revisa que la copiaste completa.'
+      :e.code===404?'No encontré esa carpeta. Revisa el enlace y que esté compartida como "Cualquier persona con el enlace".'
+      :!navigator.onLine?'Sin internet. Se muestra lo último que se cargó.':'No pude leer tu Drive. Intenta de nuevo en un rato.';
+    if(loud)toast(drvErr);
+  }
+  drvBusy=false;if(libTab==='drive')drvPaint();
+}
+function drvAll(){return (drvData&&drvData.f===drv?.f?drvData.folders:[]).flatMap(x=>x.tracks)}
+function drvPaint(){
+  const L=$('libList');
+  if(!drv){lists.lib=[];
+    L.innerHTML=`<li class="drvBox"><b>☁ Escucha tu música desde Google Drive</b>
+      <p class="sub">Sin ocupar memoria en el celular. Cada carpeta de tu Drive se vuelve una lista, y lo que subas después aparece solo.</p>
+      <form id="drvF"><label class="sub" for="drvL">Enlace de tu carpeta de Drive</label><input class="inp" id="drvL" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off">
+      <label class="sub" for="drvK">Clave de Google Drive (empieza con AIza…)</label><input class="inp" id="drvK" placeholder="AIza…" autocomplete="off">
+      <p class="sub" id="drvE" style="color:var(--red);min-height:18px;margin:4px 0"></p>
+      <button class="btn" type="submit" style="width:100%;justify-content:center">Conectar mi Drive</button></form>
+      <details class="cHow"><summary>¿Te compartieron un código de música?</summary><form id="drvC"><input class="inp" id="drvCi" placeholder="OMD-…" autocomplete="off" aria-label="Código de música compartida"><button class="btn" type="submit" style="width:100%;justify-content:center;margin-top:8px">Usar código</button></form></details>
+      <details class="cHow"><summary>¿Cómo preparo mi Drive?</summary>
+      <p class="sub">1. Sube tu carpeta de música a drive.google.com.</p><p class="sub">2. Clic derecho en la carpeta → Compartir → "Cualquier persona con el enlace" (Lector) → Copiar enlace.</p>
+      <p class="sub">3. En console.cloud.google.com activa "Google Drive API" y crea una Clave de API, restringida a Google Drive API.</p>
+      <p class="sub">El enlace y la clave se guardan solo en este dispositivo.</p></details></li>`;
+    $('drvF').onsubmit=e=>{e.preventDefault();const f=drvFolderId($('drvL').value),k=$('drvK').value.trim();
+      if(!f){$('drvE').textContent='Ese enlace no parece de una carpeta de Drive';return}if(!/^AIza[\w-]{20,}$/.test(k)){$('drvE').textContent='La clave debe empezar con AIza…';return}
+      drv={f,k,shared:false};ls.set('mm-drive',drv);drvData=null;drvScan(true)};
+    $('drvC').onsubmit=e=>{e.preventDefault();const d=drvDecode($('drvCi').value);if(!d){toast('Ese código no es válido');return}
+      drv={f:d.f,k:d.k,shared:true};ls.set('mm-drive',drv);drvData=null;drvScan(true)};
+    return;
+  }
+  const folders=drvData&&drvData.f===drv.f?drvData.folders:[],total=folders.reduce((a,b)=>a+b.tracks.length,0);
+  const head=`<li class="row" style="grid-template-columns:minmax(0,1fr) auto auto"><span class="sub" style="margin:0">${drvBusy?'⏳ Leyendo tu Drive…':drv.shared?`Música compartida · ${total} canciones`:`${total} canciones${drvData?' · '+ago(drvData.at):''}`}</span><button class="pill" data-act="drvscan" ${drvBusy?'disabled':''}>↻ Actualizar</button><button class="ib" data-act="drvmenu" aria-label="Opciones de Mi Drive">${dots}</button></li>`+(drvErr?`<li class="empty"><b>⚠ ${esc(drvErr)}</b>${drv.shared?'':'<button class="btn" data-act="drvreset" style="margin:12px auto 0">✎ Cambiar enlace o clave</button>'}</li>`:'');
+  if(!drvOpen){lists.lib=[];
+    L.innerHTML=head+(folders.length?`<li class="row" style="grid-template-columns:48px minmax(0,1fr)"><span class="cov">🔀</span><button class="pl" data-act="drvopen" data-k="*"><span class="n">Todas mis canciones</span><span class="r">${total} canciones</span></button></li>`+
+      folders.map(fd=>`<li class="row" style="grid-template-columns:48px minmax(0,1fr)"><span class="cov">📁</span><button class="pl" data-act="drvopen" data-k="${esc(fd.id)}"><span class="n">${esc(fd.name)}</span><span class="r">${fd.tracks.length} ${fd.tracks.length===1?'canción':'canciones'}</span></button></li>`).join('')
+      :drvBusy?'':emptyLi('Todavía no hay canciones','Revisa que tu carpeta tenga música y toca ↻ Actualizar.'));
+    return;
+  }
+  const fd=drvOpen==='*'?{name:'Todas mis canciones',tracks:folders.flatMap(x=>x.tracks)}:folders.find(x=>x.id===drvOpen);
+  if(!fd){drvOpen=null;return drvPaint()}
+  const q=(drvQ||'').toLowerCase(),tr=q?fd.tracks.filter(t=>(t.title+' '+t.artist).toLowerCase().includes(q)):fd.tracks;
+  lists.lib=tr.filter(t=>!hidden.has(t.id));
+  L.innerHTML=`<li class="row" style="grid-template-columns:auto minmax(0,1fr) auto"><button class="pill" data-act="drvback">← Mi Drive</button><b style="font:700 18px Inter,system-ui,sans-serif;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fd.name)}</b><button class="pill" data-act="drvplay" ${lists.lib.length?'':'disabled'}>▶ Todo</button></li>
+    <li class="row" style="grid-template-columns:minmax(0,1fr)"><input class="inp" id="drvQ" placeholder="Buscar en ${esc(fd.name)}…" value="${esc(drvQ||'')}" aria-label="Buscar en Mi Drive"></li>`+(lists.lib.length?rows(lists.lib,'lib'):emptyLi('Nada por aquí',q?'No hay canciones con ese nombre.':'Esta carpeta está vacía.'));
+  const qi=$('drvQ');qi.oninput=()=>{drvQ=qi.value;clearTimeout(drvQT);drvQT=setTimeout(()=>{const p=qi.selectionStart;drvPaint();const n=$('drvQ');n.focus();try{n.setSelectionRange(p,p)}catch(e){}},250)};
+}
+let drvQ='',drvQT=null;
+const drvCode=()=>'OMD-'+btoa(unescape(encodeURIComponent(JSON.stringify({f:drv.f,k:drv.k})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function drvDecode(c){try{c=String(c).trim().replace(/^OMD-/i,'').replace(/-/g,'+').replace(/_/g,'/');const j=JSON.parse(decodeURIComponent(escape(atob(c))));return j&&j.f&&j.k?j:null}catch(e){return null}}
+function drvAct(a,b){
+  if(a==='drvscan')return drvScan(true);
+  if(a==='drvreset'){drv=null;drvData=null;drvErr='';ls.set('mm-drive',null);ls.set('mm-drive-cache',null);return drvPaint()}
+  if(a==='drvopen'){drvOpen=b.dataset.k;drvQ='';return drvPaint()}
+  if(a==='drvback'){drvOpen=null;drvQ='';return drvPaint()}
+  if(a==='drvplay'){if(lists.lib.length){setQueue(lists.lib,shuffle?Math.floor(Math.random()*lists.lib.length):0);playAt(qi)}return}
+  if(a==='drvmenu'){
+    sheetAct={
+      share:async()=>{const c=drvCode();try{await navigator.clipboard.writeText(c);toast('Código copiado')}catch(e){}
+        sheetAct={copy:async()=>{try{await navigator.clipboard.writeText(c);toast('Código copiado')}catch(e){toast('Mantén presionado el código para copiarlo')}},wa:()=>{location.href='https://wa.me/?text='+encodeURIComponent('Te comparto mi música en OmegaSound 🎶\nAbre OmegaSound → Biblioteca → ☁ Mi Drive → "¿Te compartieron un código de música?" y pega este código:\n\n'+c)}};
+        openSheet(`<h3>👨‍👩‍👧 Compartir con mi familia</h3><p class="sub">Quien tenga este código escucha tu música del Drive en su OmegaSound, y le aparece lo que subas después. Compártelo solo con tu familia.</p>
+          <div class="code" style="font-size:12px;word-break:break-all;white-space:normal">${esc(c)}</div><button class="opt" data-s="copy">⧉ Copiar código</button><button class="opt" data-s="wa">💬 Enviar por WhatsApp</button>
+          <p class="sub" style="margin-top:8px">Para dejar de compartir con todos: en Drive cambia la carpeta a "Restringido".</p>`)},
+      off:b=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Toca otra vez para desconectar';return}
+        drv=null;drvData=null;drvOpen=null;ls.set('mm-drive',null);ls.set('mm-drive-cache',null);closeSheet();paintLib();toast('Drive desconectado de este dispositivo')}
+    };
+    openSheet(`<h3>☁ Mi Drive</h3><p class="sub">${drv.shared?'Estás escuchando música que te compartieron.':'Tu música sale de tu carpeta de Google Drive. No ocupa memoria en este dispositivo.'}</p>
+      ${drv.shared?'':'<button class="opt" data-s="share">👨‍👩‍👧 Compartir con mi familia</button>'}
+      <button class="opt" data-s="off" style="color:var(--mute)">Desconectar Drive de este dispositivo</button>`);
+  }
 }
 
 /* ---------- Explorar ---------- */
@@ -813,7 +930,7 @@ function tabSel(b,fromPop){
   Object.entries(views).forEach(([k,v])=>$(v).hidden=k!==b.dataset.tab);
   if(b.dataset.tab==='radio'&&!radioLoaded){radioLoaded=true;loadRadio({countrycode:'GT'},'Radios de Guatemala')}
   if(b.dataset.tab==='lib')paintLib();}
-$('libChips').addEventListener('click',e=>{const b=e.target.closest('[data-lib]');if(b){libTab=b.dataset.lib;openPl=null;openGrp=null;paintLib()}});
+$('libChips').addEventListener('click',e=>{const b=e.target.closest('[data-lib]');if(b){libTab=b.dataset.lib;openPl=null;openGrp=null;drvOpen=null;paintLib();if(libTab==='drive'&&drv&&(!drvData||drvData.f!==drv.f||Date.now()-drvData.at>6e5))drvScan(false)}});
 
 /* ---------- Hoja inferior (menús) ---------- */
 let sheetClose=null;
@@ -892,6 +1009,7 @@ $('main').addEventListener('click',async e=>{
   if(a==='playgrp'){if(lists.lib.length){setQueue(lists.lib,shuffle?Math.floor(Math.random()*lists.lib.length):0);playAt(qi)}return}
   if(a==='covers')return findCovers();
   if(a==='devscan')return devScan(true);
+  if(a.startsWith('drv'))return drvAct(a,b);
   const row=b.closest('.row');if(!row||!row.dataset.list)return;
   const arr=lists[row.dataset.list],t=arr[+row.dataset.i];if(!t)return;
   if(a==='play'){if(now&&now.id===t.id&&au.getAttribute('src')){au.paused?au.play():au.pause();return}setQueue(arr,+row.dataset.i);playAt(qi)}
@@ -1137,6 +1255,7 @@ async function playAt(i){
   }
   showYT(false);
   let src=t.audio||'';
+  if(t.src==='drive'){src=drvUrl(t.gd);if(!src){toast('Conecta tu Drive en Biblioteca → Mi Drive');return}if(!navigator.onLine){toast('Tu música del Drive necesita internet');return}}
   if(fileIds.has(t.id)&&db){try{const f=await rq(st('files').get(t.id));if(f){objUrl=URL.createObjectURL(f.blob);src=objUrl}}catch(e){}}
   if(!src&&t.src==='youtube'&&OM){
     $('lyr').hidden=true;au.pause();setLoading(true,t.id);paint();

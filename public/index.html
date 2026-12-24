@@ -780,7 +780,9 @@ async function drvList(folder){
 async function drvScan(loud){
   if(!drv||drvBusy)return;drvBusy=true;drvErr='';if(libTab==='drive')drvPaint();
   try{
-    const top=await drvList(drv.f),folders=[],loose=[];
+    let top=await drvList(drv.f);const folders=[],loose=[];
+    // si la carpeta solo tiene otra carpeta adentro (ej. "musica omegasound Drive" → "musica"), se entra sola
+    for(let d=0;d<3;d++){const fds=top.filter(x=>x.mimeType==='application/vnd.google-apps.folder');if(fds.length===1&&top.length===1)top=await drvList(fds[0].id);else break}
     const mk=(fl,folderName)=>{const p=drvTitle(fl.name);return {id:'gd:'+fl.id,gd:fl.id,src:'drive',title:p.title,artist:p.artist||folderName,album:folderName,duration:0,dl:false}};
     const isAud=fl=>/^audio\//.test(fl.mimeType||'')||AUD_EXT.test(fl.name||'');
     for(const fl of top){if(isAud(fl))loose.push(mk(fl,'Mi Drive'))}

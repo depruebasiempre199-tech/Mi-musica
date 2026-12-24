@@ -1,3 +1,7 @@
 /skins/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=86400
+
+/novedades.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache

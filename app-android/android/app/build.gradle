@@ -14,7 +14,7 @@ android {
         applicationId "com.omegasound.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
-        versionName "1." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+        versionName "1.01." + Math.max(0, Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '20') - 20)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

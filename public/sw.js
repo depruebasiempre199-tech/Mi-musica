@@ -1,4 +1,4 @@
-const CACHE = 'mi-musica-v45';
+const CACHE = 'mi-musica-v46';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (u.origin !== self.location.origin) return;
-  const isPage = e.request.mode === 'navigate' || u.pathname.endsWith('.html') || u.pathname.endsWith('/') || u.pathname.endsWith('sw.js') || u.pathname.endsWith('manifest.json');
+  const isPage = e.request.mode === 'navigate' || u.pathname.endsWith('.html') || u.pathname.endsWith('/') || u.pathname.endsWith('sw.js') || u.pathname.endsWith('.json');
   if (isPage) {
     e.respondWith(
       fetch(e.request, { cache: 'no-store' }).then(res => {

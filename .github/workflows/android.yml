@@ -65,7 +65,7 @@ jobs:
           cp app-android/android/app/build/outputs/apk/release/app-release.apk OmegaSound.apk
           gh release delete apk --yes --cleanup-tag || true
           gh release create apk OmegaSound.apk --target "${{ github.sha }}" \
-            --title "OmegaSound para Android (versión ${{ github.run_number }})" \
+            --title "OmegaSound para Android (versión 1.01.$(( ${{ github.run_number }} - 20 )) · compilación ${{ github.run_number }})" \
             --notes "Descarga OmegaSound.apk en tu celular Android e instálalo. Si ya la tenías, se actualiza sin perder tus canciones."
 
       - name: Guardar el error para revisarlo

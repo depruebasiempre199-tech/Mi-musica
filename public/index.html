@@ -1251,8 +1251,8 @@ function ytErr(e){
   toast(msg+', paso a la siguiente');setTimeout(()=>step(1),1200);
 }
 const P={
-  play(){if(isYT()){yt?.playVideo?.()}else{actx?.resume?.();au.play().catch(()=>{})}},
-  pause(){if(isYT()){yt?.pauseVideo?.()}else au.pause()},
+  play(){wantPlay=true;if(isYT()){yt?.playVideo?.()}else{actx?.resume?.();au.play().catch(()=>{})}},
+  pause(){wantPlay=false;if(isYT()){yt?.pauseVideo?.()}else au.pause()},
   time(){if(isYT()){try{return yt.getCurrentTime()||0}catch(e){return 0}}return au.currentTime},
   dur(){if(isYT()){try{return yt.getDuration()||now?.duration||0}catch(e){return 0}}return isFinite(au.duration)?au.duration:(now?.duration||0)},
   seek(t){if(isYT()){yt?.seekTo?.(t,true)}else au.currentTime=t},
@@ -1269,8 +1269,34 @@ function setQueue(arr,start){
   queue=arr.map(slim);qi=start;
   if(shuffle&&!queue[start]?.live){const first=queue.splice(start,1)[0];for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}queue.unshift(first);qi=0}
 }
+/* audio de canciones en línea en Android: se pide una sola vez por canción y se prepara la siguiente mientras suena la actual */
+let playSeq=0,wantPlay=false;const ytJobs=new Map();
+function ytFetch(t){
+  if(!OM||!t||t.src!=='youtube'||!t.yt)return null;
+  if(ytJobs.has(t.yt))return ytJobs.get(t.yt);
+  const p=OM.ytAudio({id:t.yt}).then(r=>window.Capacitor.convertFileSrc('file://'+r.path)).finally(()=>{setTimeout(()=>ytJobs.delete(t.yt),1000)});
+  ytJobs.set(t.yt,p);return p;
+}
+function ytPrefetch(){
+  if(!OM||!navigator.onLine)return;
+  const n=queue[qi+1];if(n&&n.src==='youtube'&&!fileIds.has(n.id)&&ytAllowed())ytFetch(n)?.catch(()=>{});
+}
+/* si el teléfono dejó la canción callada (sonido del ecualizador suspendido o la reproducción no arrancó), se reintenta */
+function playCheck(seq){
+  setTimeout(async()=>{
+    if(seq!==playSeq||!wantPlay||isYT()||!au.getAttribute('src'))return;
+    if(actx&&actx.state!=='running'){try{await actx.resume()}catch(e){}}
+    if(au.paused){try{await au.play()}catch(e){}}
+    setTimeout(()=>{
+      if(seq!==playSeq||!wantPlay||isYT())return;
+      if(au===auB&&actx&&actx.state!=='running'){const ct=au.currentTime;eqFallback=true;switchEl(auA);try{au.currentTime=ct}catch(e){}au.play().catch(()=>{})}
+      else if(au.paused)au.play().catch(()=>{});
+    },900);
+  },1200);
+}
 async function playAt(i){
   const t=queue[i];if(!t)return;
+  const seq=++playSeq;wantPlay=true;try{actx?.resume?.()}catch(e){}
   if(t.src==='youtube'&&!ytAllowed()){toast('🔒 Esta canción necesita tu código de acceso');gateOpen();return}
   qi=i;now=t;eqFallback=false;try{ls.set('mm-plays',(+ls.get('mm-plays',0)||0)+1)}catch(e){}
   $('seek').value=0;$('cur').textContent='0:00';$('tot').textContent=fmt(t.duration||0);
@@ -1278,7 +1304,7 @@ async function playAt(i){
   if(t.src==='youtube'&&!NATIVE){
     $('lyr').hidden=true;paint();
     if(!navigator.onLine){toast('Esta canción necesita internet');return}
-    ytPlay(t);ls.set('mm-last',t);
+    if(seq!==playSeq)return;ytPlay(t);ls.set('mm-last',t);
     hist=[slim(t),...hist.filter(x=>x.id!==t.id)].slice(0,60);ls.set('mm-hist',hist);countPlay(t);if(libTab==='hist'||libTab==='top')paintLib();
     if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:'OmegaSound',artwork:t.image?[{src:t.image,sizes:'480x360'}]:[]})}catch(e){}}
     return;
@@ -1286,11 +1312,11 @@ async function playAt(i){
   showYT(false);
   let src=t.audio||'';
   if(t.src==='drive'){src=drvUrl(t.gd);if(!src){toast('Conecta tu Drive en Biblioteca → Mi Drive');return}if(!navigator.onLine){toast('Tu música del Drive necesita internet');return}}
-  if(fileIds.has(t.id)&&db){try{const f=await rq(st('files').get(t.id));if(f){objUrl=URL.createObjectURL(f.blob);src=objUrl}}catch(e){}}
+  if(fileIds.has(t.id)&&db){try{const f=await rq(st('files').get(t.id));if(seq!==playSeq)return;if(f){objUrl=URL.createObjectURL(f.blob);src=objUrl}}catch(e){}}
   if(!src&&t.src==='youtube'&&OM){
     $('lyr').hidden=true;au.pause();setLoading(true,t.id);paint();
-    try{const r=await OM.ytAudio({id:t.yt});if(now!==t)return;src=window.Capacitor.convertFileSrc('file://'+r.path);t.dlUrl=src;t.dl=true}
-    catch(e){if(now!==t)return;setLoading(false);
+    try{src=await ytFetch(t);if(seq!==playSeq)return;t.dlUrl=src;t.dl=true}
+    catch(e){if(seq!==playSeq)return;setLoading(false);
       if(!navigator.onLine){toast('Esta canción necesita internet');return}
       errCount++;if(errCount>4){errCount=0;toast('El servicio de música no responde. Prueba en un rato');return}
       toast('Esta canción no abrió, paso a la siguiente');setTimeout(()=>step(1),1200);return}
@@ -1300,8 +1326,9 @@ async function playAt(i){
   const el=pickEl(src);
   if(el!==au){au.pause();au.removeAttribute('src');au.load();au=el}
   au.src=src;$('lyr').hidden=true;lyrStop();paint();
+  playCheck(seq);
   try{actx?.resume?.();await au.play()}catch(e){
-    if(now!==t)return;setLoading(false);
+    if(seq!==playSeq)return;setLoading(false);
     if(!navigator.onLine)toast('Sin internet: solo suena lo de Mi biblioteca');
     else if(e&&e.name==='NotAllowedError')toast('Toca ▶ para empezar');
   }
@@ -1387,7 +1414,7 @@ function wire(el){
     $('tot').textContent=fmt(isFinite(au.duration)?au.duration:now?.duration);posState();$('seek').value=au.duration&&isFinite(au.duration)?au.currentTime/au.duration*100:0});
   el.addEventListener('play',()=>{if(el===au&&!isYT())setPlay()});
   el.addEventListener('pause',()=>{if(el===au&&!isYT())setPlay()});
-  el.addEventListener('playing',()=>{if(el===au){errCount=0;setLoading(false)}});
+  el.addEventListener('playing',()=>{if(el===au){errCount=0;setLoading(false);setTimeout(ytPrefetch,4000)}});
   el.addEventListener('ended',()=>{if(el!==au||isYT())return;onEnded()});
   el.addEventListener('error',()=>{
     if(el!==au||!el.getAttribute('src'))return;setLoading(false);

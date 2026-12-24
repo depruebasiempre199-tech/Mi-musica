@@ -1,6 +1,15 @@
 {
  "items": [
   {
+   "b": 43,
+   "v": "1.01.23",
+   "t": [
+    "⏭ Pasar a la siguiente canción ahora es mucho más rápido: la app la va preparando mientras escuchas",
+    "🎵 Arreglado: a veces la portada no coincidía con la canción que sonaba",
+    "🔊 Arreglado: al darle siguiente, a veces la canción no sonaba hasta tocar ▶"
+   ]
+  },
+  {
    "b": 40,
    "v": "1.01.20",
    "t": [

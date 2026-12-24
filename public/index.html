@@ -704,10 +704,11 @@ function paint(){
   paintLib();updNow();
 }
 function paintLib(){
-  const tabs=[['favs','♥ Favoritas'],['drive','☁ Mi Drive'],['all','Sin internet'],['mp3','Mi música'],['dl','Descargadas'],['top','🔥 Más escuchadas'],['new','Recientes'],['art','Artistas'],['alb','Álbumes'],['pls','Listas'],['hist','Historial']];
+  const tabs=[['favs','♥ Favoritas'],...(drv||ls.get('mm-drive-on',0)?[['drive','☁ Mi Drive']]:[]),['all','Sin internet'],['mp3','Mi música'],['dl','Descargadas'],['top','🔥 Más escuchadas'],['new','Recientes'],['art','Artistas'],['alb','Álbumes'],['pls','Listas'],['hist','Historial']];
   if(hidden.size)tabs.push(['hid','Ocultas ('+hidden.size+')']);
   if(libTab==='hid'&&!hidden.size)libTab='all';
   $('libChips').innerHTML=tabs.map(([k,n])=>`<button class="g" data-lib="${k}" aria-pressed="${k===libTab}">${n}</button>`).join('');
+  if(libTab==='drive'&&!drv&&!ls.get('mm-drive-on',0))libTab='favs';
   document.querySelector('#vLib .libbar label.btn').hidden=libTab==='drive';
   if(libTab==='drive')return drvPaint();
   const dlsAll=dlMeta.filter(t=>fileIds.has(t.id));
@@ -2051,6 +2052,8 @@ async function checkUpdate(manual){
   }
 }
 $('upBtn').addEventListener('click',()=>checkUpdate(true));
+/* Mi Drive es personal: se activa tocando 5 veces el texto de la versión en Ajustes */
+{let n=0,t=0;$('upInfo').addEventListener('click',()=>{const k=Date.now();n=k-t<700?n+1:1;t=k;if(n<5)return;n=0;const on=!ls.get('mm-drive-on',0);ls.set('mm-drive-on',on?1:0);toast(on?'☁ Mi Drive activado en Biblioteca':'Mi Drive oculto');if(on){libTab='drive'}paintLib()})}
 /* Novedades: qué trae cada versión (public/novedades.json) */
 let novCache=null;
 async function novLoad(){

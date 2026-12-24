@@ -72,6 +72,7 @@ h2{font-size:18px;margin:26px 0 10px}
   <div class="msg" id="msg"></div>
   <div id="out"></div>
   <div id="rateOut"></div>
+  <div id="drvOut"></div>
   <div id="accOut"></div>
   <p class="foot">Cada teléfono cuenta una vez al día cuando abre la app. Estas estadísticas no incluyen nombres, correos ni canciones.</p>
 </div>
@@ -89,7 +90,7 @@ async function load(){
     const r=await fetch(SB+'/rest/v1/rpc/omega_stats',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_pin:pin})});
     const j=await r.json();
     if(!r.ok||(j&&j.error)){$('msg').textContent=(j&&(j.error||j.message))||'No se pudo cargar';return}
-    PIN=pin;loadRatings();loadAcc();
+    PIN=pin;loadRatings();loadDrv();loadAcc();
     try{$('rem').checked?localStorage.setItem('os-pin',pin):localStorage.removeItem('os-pin')}catch(e){}
     $('msg').textContent='';render(j);
   }catch(e){$('msg').textContent='Sin conexión'}
@@ -127,6 +128,14 @@ async function loadRatings(){
    <div class="acc">${rec.slice(0,30).map(r=>`<div class="pr"><div>${r.stars?`<b style="color:#fbbf24">${stars(r.stars)}</b>`:'<span class="tag p" style="margin:0">quiere mejoras</span>'}${r.comment?`<div style="margin:4px 0">${esc(r.comment)}</div>`:''}${r.tags&&r.tags.length?`<small>Mejorar: ${r.tags.map(esc).join(', ')}</small>`:''}<small>${r.model?'📱 '+esc(r.model)+' · ':''}${ago(r.created_at)}${r.version?' · versión '+esc(r.version):''}</small></div></div>`).join('')||'<div class="pr"><small>Todavía no hay comentarios.</small></div>'}</div>`
    :'<p class="sub">Todavía nadie ha calificado la app. A cada persona le aparece la pregunta después de unos días de uso.</p>'}`;
 }
+async function loadDrv(){
+  let d;try{d=await rpc('admin_drive_shares',{p_pin:PIN})}catch(e){$('drvOut').innerHTML='';return}
+  if(!Array.isArray(d)){$('drvOut').innerHTML='';return}
+  $('drvOut').innerHTML=`<h2>☁ Mi Drive en familia</h2>${d.length?`<div class="acc">${d.map(x=>`<div class="pr" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(x.name||'Sin nombre')}</b> <code>${esc(x.code)}</code><small style="display:block">${x.used?'Lo usó '+ago(x.used)+(x.model?' · '+esc(x.model):''):'Todavía no lo usa'}</small></div><button class="btn" data-drv="${esc(x.code)}" style="background:#2a2a2a;color:#ddd">Quitar</button></div>`).join('')}</div>`
+    :'<p class="sub">No has compartido tu Drive con nadie. Se comparte desde la app: Biblioteca → ☁ Mi Drive → ⋯ → Compartir con mi familia.</p>'}`;
+}
+$('drvOut').addEventListener('click',async e=>{const b=e.target.closest('[data-drv]');if(!b)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='¿Seguro?';return}
+  b.disabled=true;try{await rpc('admin_drive_revoke',{p_pin:PIN,p_code:b.dataset.drv})}catch(x){}loadDrv()});
 let lastCode='',lastD=null,D=30;try{D=+localStorage.getItem('st-days')||30}catch(e){}
 const dTxt=n=>n===1?'1 día':n+' días';
 const wa=p=>{const d=String(p).replace(/\D/g,'');return d.length===8?'502'+d:d};

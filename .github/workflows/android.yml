@@ -8,6 +8,11 @@ on:
       - 'app-android/**'
       - '.github/workflows/android.yml'
   workflow_dispatch:
+    inputs:
+      personal:
+        description: 'APK personal (enlace aparte, no avisa a los usuarios)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -63,8 +68,9 @@ jobs:
         run: |
           rm -f app-android/android/app/omegasound.keystore
           cp app-android/android/app/build/outputs/apk/release/app-release.apk OmegaSound.apk
-          gh release delete apk --yes --cleanup-tag || true
-          gh release create apk OmegaSound.apk --target "${{ github.sha }}" \
+          TAG=apk; [ "${{ inputs.personal }}" = "true" ] && TAG=apk-personal
+          gh release delete $TAG --yes --cleanup-tag || true
+          gh release create $TAG OmegaSound.apk --target "${{ github.sha }}" \
             --title "OmegaSound para Android (versión 1.01.$(( ${{ github.run_number }} - 20 )) · compilación ${{ github.run_number }})" \
             --notes "Descarga OmegaSound.apk en tu celular Android e instálalo. Si ya la tenías, se actualiza sin perder tus canciones."
 

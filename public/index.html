@@ -95,6 +95,7 @@ h1 span{overflow:hidden;text-overflow:ellipsis}
 .upCard{margin-top:8px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--red) 14%,var(--card));border:1px solid color-mix(in srgb,var(--red) 45%,transparent);color:var(--ink)}
 .novL{margin:6px 0 0;padding:0;list-style:none}.novL li{padding:6px 0;line-height:1.4;border-bottom:1px solid var(--line)}.novL li:last-child{border:0}.novV{color:var(--mute);font-size:13px;margin:14px 0 2px}
 .drvBox{list-style:none;padding:16px;border-radius:16px;background:var(--card2);margin:6px 0}.drvBox>b{display:block;font-size:17px;margin-bottom:4px}.drvBox .inp{width:100%;margin:4px 0 8px}.drvBox label{display:block;margin:8px 0 0}
+.famRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.famRow b{display:block}.famB{display:flex;gap:6px;flex:none}
 .upCard b{display:block;font-size:16px;margin-bottom:4px}.upCard .btn{margin-top:10px;width:100%;justify-content:center;color:var(--on,#fff)!important;text-decoration:none!important}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
 .chips .g{user-select:none;-webkit-user-select:none;flex:none}
@@ -782,6 +783,9 @@ async function drvList(folder){
 }
 async function drvScan(loud){
   if(!drv||drvBusy)return;drvBusy=true;drvErr='';if(libTab==='drive')drvPaint();
+  if(drv.code){try{const r=await sb('drive_share_get',{p_code:drv.code,p_model:await getModel()});
+    if(r===null){drv=null;drvData=null;ls.set('mm-drive',null);ls.set('mm-drive-cache',null);drvBusy=false;toast('Ya no tienes acceso a esta música compartida');if(libTab==='drive')drvPaint();return}
+    if(r&&(r.f!==drv.f||r.k!==drv.k)){drv={...drv,f:r.f,k:r.k};ls.set('mm-drive',drv)}}catch(e){}}
   try{
     let top=await drvList(drv.f);const folders=[],loose=[];
     // si la carpeta solo tiene otra carpeta adentro (ej. "musica omegasound Drive" → "musica"), se entra sola
@@ -818,15 +822,18 @@ function drvPaint(){
       <label class="sub" for="drvK">Clave de Google Drive (empieza con AIza…)</label><input class="inp" id="drvK" placeholder="AIza…" autocomplete="off">
       <p class="sub" id="drvE" style="color:var(--red);min-height:18px;margin:4px 0"></p>
       <button class="btn" type="submit" style="width:100%;justify-content:center">Conectar mi Drive</button></form>
-      <details class="cHow"><summary>¿Te compartieron un código de música?</summary><form id="drvC"><input class="inp" id="drvCi" placeholder="OMD-…" autocomplete="off" aria-label="Código de música compartida"><button class="btn" type="submit" style="width:100%;justify-content:center;margin-top:8px">Usar código</button></form></details>
+      <details class="cHow"><summary>¿Te compartieron un código de música?</summary><form id="drvC"><input class="inp" id="drvCi" placeholder="FAM-XXXXXX" autocapitalize="characters" autocomplete="off" aria-label="Código de música compartida"><button class="btn" type="submit" style="width:100%;justify-content:center;margin-top:8px">Usar código</button></form></details>
       <details class="cHow"><summary>¿Cómo preparo mi Drive?</summary>
       <p class="sub">1. Sube tu carpeta de música a drive.google.com.</p><p class="sub">2. Clic derecho en la carpeta → Compartir → "Cualquier persona con el enlace" (Lector) → Copiar enlace.</p>
       <p class="sub">3. En console.cloud.google.com activa "Google Drive API" y crea una Clave de API, restringida a Google Drive API.</p>
       <p class="sub">El enlace y la clave se guardan solo en este dispositivo.</p></details></li>`;
     $('drvF').onsubmit=e=>{e.preventDefault();const f=drvFolderId($('drvL').value),k=$('drvK').value.trim();
       if(!f){$('drvE').textContent='Ese enlace no parece de una carpeta de Drive';return}if(!/^AIza[\w-]{20,}$/.test(k)){$('drvE').textContent='La clave debe empezar con AIza…';return}
-      drv={f,k,shared:false};ls.set('mm-drive',drv);drvData=null;drvScan(true)};
-    $('drvC').onsubmit=e=>{e.preventDefault();const d=drvDecode($('drvCi').value);if(!d){toast('Ese código no es válido');return}
+      drv={f,k,shared:false};ls.set('mm-drive',drv);drvData=null;drvScan(true);sb('drive_owner_update',{p_device:devId(),p_folder:f,p_key:k}).catch(()=>{})};
+    $('drvC').onsubmit=async e=>{e.preventDefault();const v=$('drvCi').value.trim();
+      if(/^(FAM-?)?[A-Z0-9]{6}$/i.test(v.replace(/\s/g,""))){toast('Revisando código…');let r=null;try{r=await sb('drive_share_get',{p_code:v,p_model:await getModel()})}catch(err){toast('Sin conexión. Intenta de nuevo');return}
+        if(!r){toast('Ese código no existe o ya no está activo');return}drv={f:r.f,k:r.k,shared:true,code:r.code};ls.set('mm-drive',drv);drvData=null;return drvScan(true)}
+      const d=drvDecode(v);if(!d){toast('Ese código no es válido');return}
       drv={f:d.f,k:d.k,shared:true};ls.set('mm-drive',drv);drvData=null;drvScan(true)};
     return;
   }
@@ -847,6 +854,27 @@ function drvPaint(){
   const qi=$('drvQ');qi.oninput=()=>{drvQ=qi.value;clearTimeout(drvQT);drvQT=setTimeout(()=>{const p=qi.selectionStart;drvPaint();const n=$('drvQ');n.focus();try{n.setSelectionRange(p,p)}catch(e){}},250)};
 }
 let drvQ='',drvQT=null;
+async function drvFamily(){
+  openSheet('<h3>👨‍👩‍👧 Compartir con mi familia</h3><p class="sub">Cargando…</p>');
+  let L=[];try{L=await sb('drive_share_list',{p_device:devId()})||[]}catch(e){openSheet('<h3>👨‍👩‍👧 Compartir con mi familia</h3><p class="sub">Sin conexión. Intenta de nuevo.</p>');return}
+  const msg=c=>'Te comparto mi música en OmegaSound 🎶\n1. Abre OmegaSound → Ajustes y toca 5 veces el texto de la versión\n2. En Biblioteca → ☁ Mi Drive abre "¿Te compartieron un código de música?"\n3. Escribe este código: '+c;
+  sheetAct={
+    submit:async f=>{const n=f.querySelector('input').value.trim();if(!n){toast('Escribe el nombre de tu familiar');return}
+      let c=null;try{c=await sb('drive_share_create',{p_device:devId(),p_name:n,p_folder:drv.f,p_key:drv.k})}catch(e){}
+      if(!c){toast('No se pudo crear el código. Intenta de nuevo');return}toast('Código para '+n+': '+c);drvFamily()},
+    copy:async b=>{try{await navigator.clipboard.writeText(b.dataset.c);toast('Código copiado')}catch(e){toast(b.dataset.c)}},
+    wa:b=>{location.href='https://wa.me/?text='+encodeURIComponent(msg(b.dataset.c))},
+    rv:async b=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='¿Seguro? Toca otra vez';return}
+      try{await sb('drive_share_revoke',{p_device:devId(),p_code:b.dataset.c})}catch(e){}toast('Acceso quitado');drvFamily()}
+  };
+  openSheet(`<h3>👨‍👩‍👧 Compartir con mi familia</h3><p class="sub">Crea un código para cada familiar. Lo escribe en su OmegaSound y escucha tu música del Drive. Puedes quitarle el acceso cuando quieras.</p>
+    <form class="field"><input class="inp" maxlength="30" placeholder="Nombre (ej. Mamá)" aria-label="Nombre del familiar"><button class="btn" type="submit">Crear código</button></form>
+    ${L.length?L.map(x=>`<div class="famRow"><div><b>${esc(x.name||'Sin nombre')}</b><span class="code" style="display:inline-block;padding:2px 8px;margin:2px 0;font-size:15px">${esc(x.code)}</span>
+      <span class="sub" style="display:block;margin:0">${x.used?'Lo usó '+ago(Date.parse(x.used))+(x.model?' · '+esc(x.model):''):'Todavía no lo usa'}</span></div>
+      <div class="famB"><button class="pill" data-s="copy" data-c="${esc(x.code)}">⧉</button><button class="pill" data-s="wa" data-c="${esc(x.code)}">💬</button><button class="pill" data-s="rv" data-c="${esc(x.code)}" style="color:var(--mute)">Quitar</button></div></div>`).join('')
+      :'<p class="sub">Todavía no has compartido con nadie.</p>'}
+    <p class="sub" style="margin-top:10px">Si cambias tu carpeta o tu clave, a tu familia se le actualiza sola.</p>`);
+}
 const drvCode=()=>'OMD-'+btoa(unescape(encodeURIComponent(JSON.stringify({f:drv.f,k:drv.k})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function drvDecode(c){try{c=String(c).trim().replace(/^OMD-/i,'').replace(/-/g,'+').replace(/_/g,'/');const j=JSON.parse(decodeURIComponent(escape(atob(c))));return j&&j.f&&j.k?j:null}catch(e){return null}}
 function drvAct(a,b){
@@ -857,11 +885,7 @@ function drvAct(a,b){
   if(a==='drvplay'){if(lists.lib.length){setQueue(lists.lib,shuffle?Math.floor(Math.random()*lists.lib.length):0);playAt(qi)}return}
   if(a==='drvmenu'){
     sheetAct={
-      share:async()=>{const c=drvCode();try{await navigator.clipboard.writeText(c);toast('Código copiado')}catch(e){}
-        sheetAct={copy:async()=>{try{await navigator.clipboard.writeText(c);toast('Código copiado')}catch(e){toast('Mantén presionado el código para copiarlo')}},wa:()=>{location.href='https://wa.me/?text='+encodeURIComponent('Te comparto mi música en OmegaSound 🎶\nAbre OmegaSound → Biblioteca → ☁ Mi Drive → "¿Te compartieron un código de música?" y pega este código:\n\n'+c)}};
-        openSheet(`<h3>👨‍👩‍👧 Compartir con mi familia</h3><p class="sub">Quien tenga este código escucha tu música del Drive en su OmegaSound, y le aparece lo que subas después. Compártelo solo con tu familia.</p>
-          <div class="code" style="font-size:12px;word-break:break-all;white-space:normal">${esc(c)}</div><button class="opt" data-s="copy">⧉ Copiar código</button><button class="opt" data-s="wa">💬 Enviar por WhatsApp</button>
-          <p class="sub" style="margin-top:8px">Para dejar de compartir con todos: en Drive cambia la carpeta a "Restringido".</p>`)},
+      share:()=>drvFamily(),
       off:b=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Toca otra vez para desconectar';return}
         drv=null;drvData=null;drvOpen=null;ls.set('mm-drive',null);ls.set('mm-drive-cache',null);closeSheet();paintLib();toast('Drive desconectado de este dispositivo')}
     };

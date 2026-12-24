@@ -97,6 +97,8 @@ h1 span{overflow:hidden;text-overflow:ellipsis}
 .drvBox{list-style:none;padding:16px;border-radius:16px;background:var(--card2);margin:6px 0}.drvBox>b{display:block;font-size:17px;margin-bottom:4px}.drvBox .inp{width:100%;margin:4px 0 8px}.drvBox label{display:block;margin:8px 0 0}
 .upCard b{display:block;font-size:16px;margin-bottom:4px}.upCard .btn{margin-top:10px;width:100%;justify-content:center;color:var(--on,#fff)!important;text-decoration:none!important}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+.chips .g{user-select:none;-webkit-user-select:none;flex:none}
+@media (hover:hover) and (pointer:fine){.chips{flex-wrap:wrap;overflow:visible}}
 .g{flex:none;height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-weight:500;white-space:nowrap;font-size:15px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:light-dark(rgba(255,255,255,.96),rgba(15,15,15,.96));backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:4px max(8px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom))}
 .tab{height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--mute);border-radius:12px}

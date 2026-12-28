@@ -95,6 +95,7 @@ h1 span{overflow:hidden;text-overflow:ellipsis}
 .upCard{margin-top:8px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--red) 14%,var(--card));border:1px solid color-mix(in srgb,var(--red) 45%,transparent);color:var(--ink)}
 .novL{margin:6px 0 0;padding:0;list-style:none}.novL li{padding:6px 0;line-height:1.4;border-bottom:1px solid var(--line)}.novL li:last-child{border:0}.novV{color:var(--mute);font-size:13px;margin:14px 0 2px}
 .drvBox{list-style:none;padding:16px;border-radius:16px;background:var(--card2);margin:6px 0}.drvBox>b{display:block;font-size:17px;margin-bottom:4px}.drvBox .inp{width:100%;margin:4px 0 8px}.drvBox label{display:block;margin:8px 0 0}
+.playBar .pill{justify-content:center;min-height:44px}.playBar .pill.on{background:var(--red);color:var(--on,#fff);border-color:transparent}
 .famRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.famRow b{display:block}.famB{display:flex;gap:6px;flex:none}
 .upCard b{display:block;font-size:16px;margin-bottom:4px}.upCard .btn{margin-top:10px;width:100%;justify-content:center;color:var(--on,#fff)!important;text-decoration:none!important}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
@@ -706,6 +707,17 @@ function paint(){
   if(lists.radio.length)$('rList').innerHTML=rows(lists.radio,'radio');
   paintLib();updNow();
 }
+/* barra de reproducir / aleatorio en cada lista de la Biblioteca */
+function playBar(list){
+  if(!list||list.length<2)return '';
+  return `<li class="row playBar" style="grid-template-columns:1fr 1fr"><button class="pill" data-act="lplay">▶ Reproducir</button><button class="pill${shuffle?' on':''}" data-act="lshuf">🔀 Aleatorio</button></li>`;
+}
+function playList(list,shuf){
+  const L=(list||[]).filter(t=>!hidden.has(t.id));if(!L.length)return;
+  if(shuffle!==shuf){shuffle=shuf;ls.set('mm-shuf',shuffle);setShuf()}
+  setQueue(L,shuf?Math.floor(Math.random()*L.length):0);playAt(qi);
+  if(shuf)toast('🔀 Reproduciendo en aleatorio');
+}
 function paintLib(){
   const tabs=[['favs','♥ Favoritas'],...(drv||ls.get('mm-drive-on',0)?[['drive','☁ Mi Drive']]:[]),['all','Sin internet'],['mp3','Mi música'],['dl','Descargadas'],['top','🔥 Más escuchadas'],['new','Recientes'],['art','Artistas'],['alb','Álbumes'],['pls','Listas'],['hist','Historial']];
   if(hidden.size)tabs.push(['hid','Ocultas ('+hidden.size+')']);
@@ -728,7 +740,7 @@ function paintLib(){
       return;
     }
     lists.lib=pool.filter(t=>key(t)===openGrp);
-    $('libList').innerHTML=`<li class="row" style="grid-template-columns:auto minmax(0,1fr) auto"><button class="pill" data-act="backgrp">← ${libTab==='art'?'Artistas':'Álbumes'}</button><b style="font:700 18px Inter,system-ui,sans-serif;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(openGrp)}</b><button class="pill" data-act="playgrp" ${lists.lib.length?'':'disabled'}>▶ Todo</button></li>`+rows(lists.lib,'lib');
+    $('libList').innerHTML=`<li class="row" style="grid-template-columns:auto minmax(0,1fr)"><button class="pill" data-act="backgrp">← ${libTab==='art'?'Artistas':'Álbumes'}</button><b style="font:700 18px Inter,system-ui,sans-serif;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(openGrp)}</b></li>${playBar(lists.lib)}`+rows(lists.lib,'lib');
     return;
   }
   if(libTab==='pls'&&!openPl){
@@ -740,7 +752,7 @@ function paintLib(){
   if(libTab==='pls'&&openPl){
     const p=pls.find(x=>x.id===openPl);if(!p){openPl=null;return paintLib()}
     lists.lib=p.tracks;
-    $('libList').innerHTML=`<li class="row" style="grid-template-columns:auto minmax(0,1fr) auto"><button class="pill" data-act="backpl">← Listas</button><b style="font:700 18px Inter,system-ui,sans-serif;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b><button class="pill" data-act="playpl" ${p.tracks.length?'':'disabled'}>▶ Reproducir</button></li>`+
+    $('libList').innerHTML=`<li class="row" style="grid-template-columns:auto minmax(0,1fr)"><button class="pill" data-act="backpl">← Listas</button><b style="font:700 18px Inter,system-ui,sans-serif;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b></li>${playBar(p.tracks)}`+
       (p.tracks.length?rows(p.tracks,'lib'):emptyLi('Lista vacía','Toca ⋯ en cualquier canción y elige "Agregar a lista".'));
     return;
   }
@@ -753,7 +765,7 @@ function paintLib(){
   const msg={all:['Nada guardado todavía','Agrega tus MP3 con el botón, o descarga canciones con <b>⇩ Descargar</b> mientras suenan.'],mp3:['Tu música','Usa el botón de arriba para traer toda la música de tu celular, o «Mis MP3» para elegir canciones una por una.'],dl:['Nada descargado','Mientras suena una canción, toca <b>⇩ Descargar</b>.'],favs:['Sin favoritas','Toca el ♡ de cualquier canción o radio.'],hist:['Historial vacío','Aquí aparece lo último que escuchaste.'],top:['Todavía no hay conteo','Aquí aparecen las canciones que más pones, empezando desde hoy.'],new:['Nada agregado todavía','Aquí sale lo último que subiste o descargaste.'],hid:['Nada oculto','']}[libTab];
   const devBtn=libTab==='mp3'&&OM?`<li class="row" style="grid-template-columns:minmax(0,1fr)"><button class="opt" data-act="devscan" style="justify-content:center;color:var(--red);font-weight:700">${ls.get('mm-devscan',0)?'🔄 Actualizar la música de mi celular':'📱 Buscar toda la música de mi celular'}</button></li>`:'';
   const extra=devBtn+(libTab==='mp3'&&locals.some(t=>!t.image&&!hidden.has(t.id))?'<li class="row" style="grid-template-columns:minmax(0,1fr)"><button class="opt" data-act="covers" style="justify-content:center;color:var(--red);font-weight:700">🖼 Buscar portadas para mis MP3</button></li>':'');
-  $('libList').innerHTML=lists.lib.length?extra+rows(lists.lib,'lib')+(libTab==='hist'?'<li class="row" style="grid-template-columns:minmax(0,1fr)"><button class="opt" data-act="clearhist" style="justify-content:center;color:var(--mute)">Borrar historial</button></li>':''):(libTab==='mp3'?devBtn:'')+emptyLi(msg[0],msg[1]);
+  $('libList').innerHTML=lists.lib.length?extra+(libTab==='hid'?'':playBar(lists.lib))+rows(lists.lib,'lib')+(libTab==='hist'?'<li class="row" style="grid-template-columns:minmax(0,1fr)"><button class="opt" data-act="clearhist" style="justify-content:center;color:var(--mute)">Borrar historial</button></li>':''):(libTab==='mp3'?devBtn:'')+emptyLi(msg[0],msg[1]);
 }
 
 
@@ -849,7 +861,7 @@ function drvPaint(){
   if(!fd){drvOpen=null;return drvPaint()}
   const q=(drvQ||'').toLowerCase(),tr=q?fd.tracks.filter(t=>(t.title+' '+t.artist).toLowerCase().includes(q)):fd.tracks;
   lists.lib=tr.filter(t=>!hidden.has(t.id));
-  L.innerHTML=`<li class="row" style="grid-template-columns:auto minmax(0,1fr) auto"><button class="pill" data-act="drvback">← Mi Drive</button><b style="font:700 18px Inter,system-ui,sans-serif;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fd.name)}</b><button class="pill" data-act="drvplay" ${lists.lib.length?'':'disabled'}>▶ Todo</button></li>
+  L.innerHTML=`<li class="row" style="grid-template-columns:auto minmax(0,1fr)"><button class="pill" data-act="drvback">← Mi Drive</button><b style="font:700 18px Inter,system-ui,sans-serif;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fd.name)}</b></li>${playBar(lists.lib)}
     <li class="row" style="grid-template-columns:minmax(0,1fr)"><input class="inp" id="drvQ" placeholder="Buscar en ${esc(fd.name)}…" value="${esc(drvQ||'')}" aria-label="Buscar en Mi Drive"></li>`+(lists.lib.length?rows(lists.lib,'lib'):emptyLi('Nada por aquí',q?'No hay canciones con ese nombre.':'Esta carpeta está vacía.'));
   const qi=$('drvQ');qi.oninput=()=>{drvQ=qi.value;clearTimeout(drvQT);drvQT=setTimeout(()=>{const p=qi.selectionStart;drvPaint();const n=$('drvQ');n.focus();try{n.setSelectionRange(p,p)}catch(e){}},250)};
 }
@@ -1036,6 +1048,7 @@ $('main').addEventListener('click',async e=>{
   if(a==='clearhist'){hist=[];ls.set('mm-hist',hist);return paintLib()}
   if(a==='opengrp'){openGrp=b.dataset.k;return paintLib()}
   if(a==='backgrp'){openGrp=null;return paintLib()}
+  if(a==='lplay'||a==='lshuf'){playList(lists.lib,a==='lshuf');return paintLib()}
   if(a==='playgrp'){if(lists.lib.length){setQueue(lists.lib,shuffle?Math.floor(Math.random()*lists.lib.length):0);playAt(qi)}return}
   if(a==='covers')return findCovers();
   if(a==='devscan')return devScan(true);

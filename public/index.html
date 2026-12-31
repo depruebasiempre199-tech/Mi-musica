@@ -2090,7 +2090,7 @@ function devId(){let id=ls.get('mm-dev','');
   return id}
 function sbPing(){
   try{
-    const today=new Date().toLocaleDateString('en-CA');if(ls.get('mm-ping','')===today||!navigator.onLine)return;
+    const today=new Date().toLocaleDateString('en-CA')+'|'+(myBuild||0);if(ls.get('mm-ping','')===today||!navigator.onLine)return;
     const id=devId();
     fetch(SB_URL+'/rest/v1/rpc/ping',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_device:id,p_platform:OM?'android':'web',p_version:myBuild||0})})
       .then(r=>{if(r.ok)ls.set('mm-ping',today)}).catch(()=>{});
